@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "title": "Car financing: Baha 777",
+    "description": "Car loan and Islamic instalment calculator, from 6 to 60 months."
+  },
+  "title": "Loans and instalments",
+  "lead": "This is an estimate. The bank sets the final terms after reviewing your application.",
+  "termsTitle": "Terms",
+  "terms": [
+    {
+      "label": "Down payment",
+      "value": "10% to 70%"
+    },
+    {
+      "label": "Term",
+      "value": "6 to 60 months"
+    },
+    {
+      "label": "Loan",
+      "value": "The bank charges interest on the balance. The payment is the same every month."
+    },
+    {
+      "label": "Islamic instalments",
+      "value": "No interest. The partner sells the car at a markup that is fixed in the contract."
+    }
+  ],
+  "formTitle": "Financing application",
+  "formText": "Your calculation is sent to the manager with the application."
+}

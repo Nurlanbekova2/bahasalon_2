@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "title": "Baha 777: car dealership in Bishkek, Osh and Jalal-Abad",
+    "description": "Cars in stock and in transit, priced in US dollars and Kyrgyz som. Loans and instalments up to 60 months, trade-in, test drives."
+  },
+  "lead": "Choose a car in stock or in transit in Bishkek, Osh and Jalal-Abad. Loans or instalments up to 60 months, and trade-in.",
+  "browse": "Browse catalog",
+  "sell": "Sell your car",
+  "search": "Quick search",
+  "featured": "On sale now",
+  "all": "Full catalog",
+  "empty": "New cars will be in the catalog soon.",
+  "guide": "How to buy a car",
+  "steps": [
+    {
+      "title": "Choose a car",
+      "text": "Compare price, condition and loan payments on the car's page."
+    },
+    {
+      "title": "Reserve it",
+      "text": "A manager confirms the car is available and sends a QR code for the deposit."
+    },
+    {
+      "title": "Inspect and drive away",
+      "text": "After the deposit you have 48 hours to see the car and sign."
+    }
+  ],
+  "sellTitle": "Selling a car?",
+  "sellText": "Sign up and post a free listing. We check it, then your car appears in the catalog.",
+  "tradeText": "Or trade it in for another car",
+  "showroom": {
+    "label": "3D showroom: a Toyota Land Cruiser 200 you can rotate",
+    "hint": "Drag to rotate",
+    "body": "Body",
+    "wheels": "Wheels",
+    "lightsOn": "Turn headlights on",
+    "lightsOff": "Turn headlights off",
+    "colors": {
+      "champagne": "Champagne",
+      "graphite": "Graphite",
+      "pearl": "Pearl",
+      "blue": "Electric blue",
+      "carmine": "Carmine",
+      "black": "Black",
+      "silver": "Silver"
+    }
+  },
+  "titleA": "Drive your",
+  "titleB": "dream car",
+  "facts": [
+    {
+      "title": "3 cities",
+      "text": "Bishkek, Osh, Jalal-Abad"
+    },
+    {
+      "title": "Up to 60 months",
+      "text": "Loans and instalments"
+    },
+    {
+      "title": "Trade-in",
+      "text": "Your car towards a new one"
+    },
+    {
+      "title": "Test drive",
+      "text": "At a branch or at your place"
+    }
+  ],
+  "brands": "Makes on sale",
+  "kicker": "Car dealership in Kyrgyzstan",
+  "register": "Sign up"
+}

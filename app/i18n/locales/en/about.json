@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "title": "About us and reviews: Baha 777",
+    "description": "Baha 777 car dealership in Bishkek, Osh and Jalal-Abad: what we do and what customers say."
+  },
+  "title": "About us",
+  "lead": "Baha 777 sells cars in Bishkek, Osh and Jalal-Abad.",
+  "text": "The catalog has our own cars and reviewed listings from private sellers. We help arrange a loan or instalments, take your car as part payment and book test drives.",
+  "photoAlt": "Black sedan with a Baha 777 plate in a hall with panoramic windows",
+  "catalog": "Browse catalog",
+  "branches": "Our branches",
+  "reviewsTitle": "Customer reviews",
+  "original": "Original",
+  "stars": "Rating: 5 out of 5",
+  "confirmed": "Confirmed review",
+  "reviews": [
+    {
+      "author": "Islam",
+      "date": "2026-06-01",
+      "text": "Well done! Damir is the best",
+      "original": "Молодцы! Дамир байке красавчик"
+    },
+    {
+      "author": "Maksatai Imomidinovna",
+      "date": "2026-12-14",
+      "text": "Baha is a good guy. Humble and kind. Nobody leaves upset. Good luck!!!",
+      "original": "Баха жакшы бала. Кичи пейил. Барган кишини капа кылбай узатат. Ийгилик!!!"
+    },
+    {
+      "author": "Registr987987 AKJOLOV",
+      "date": "2026-12-15",
+      "text": "What you could not find at the car market, you will find at Baha 777",
+      "original": "Унаа базардан издеп таппагынынды Баха 777 ден табасынар"
+    },
+    {
+      "author": "Рахманали А",
+      "date": "2026-06-21",
+      "text": "I give the Baha car dealership a five",
+      "original": "Баха авто салон го беш деген баа"
+    },
+    {
+      "author": "Акылбекова Калира",
+      "date": "2026-09-19",
+      "text": "Great",
+      "original": "Соонунго"
+    }
+  ]
+}

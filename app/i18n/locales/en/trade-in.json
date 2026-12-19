@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "title": "Trade-in: Baha 777",
+    "description": "Have your car valued and exchange it for another."
+  },
+  "title": "Trade in your car for a new one",
+  "lead": "Describe your car in the request, and an appraiser will invite you to the nearest branch for an inspection.",
+  "stepsTitle": "How trade-in works",
+  "steps": [
+    "You send your car's details.",
+    "An appraiser inspects it against a 120-point checklist.",
+    "You receive a buyout price, which goes towards your next car."
+  ],
+  "formTitle": "Valuation request",
+  "brand": "Make",
+  "model": "Model",
+  "year": "Year",
+  "mileage": "Mileage, km",
+  "target": "Car you want instead",
+  "undecided": "Not decided yet",
+  "submit": "Request a valuation"
+}

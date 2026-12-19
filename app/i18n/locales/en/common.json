@@ -1,0 +1,177 @@
+{
+  "brand": "Baha",
+  "nav": {
+    "home": "Home",
+    "catalog": "Cars",
+    "credit": "Financing",
+    "tradeIn": "Trade-in",
+    "branches": "Branches",
+    "about": "About",
+    "sell": "Sell your car",
+    "saved": "Saved",
+    "login": "Log in",
+    "account": "My account"
+  },
+  "ui": {
+    "menu": "Menu",
+    "close": "Close",
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme",
+    "language": "Language",
+    "currency": "Currency",
+    "skip": "Skip to content",
+    "sections": "Sections"
+  },
+  "format": {
+    "som": "som",
+    "date": "{month} {day}",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ]
+  },
+  "cities": {
+    "Бишкек": "Bishkek",
+    "Ош": "Osh",
+    "Джалал-Абад": "Jalal-Abad"
+  },
+  "status": {
+    "IN_STOCK": "In stock",
+    "IN_TRANSIT": "In transit",
+    "LOCKED_FOR_PAYMENT": "Payment in progress",
+    "RESERVED": "Reserved"
+  },
+  "stage": {
+    "PURCHASED": "Purchased",
+    "SHIPPED": "Shipped",
+    "AT_BORDER": "At the border",
+    "CUSTOMS_CLEARANCE": "Customs",
+    "ARRIVED_AT_BRANCH": "At the branch"
+  },
+  "engine": {
+    "PETROL": "Petrol",
+    "HYBRID": "Hybrid",
+    "ELECTRIC": "Electric",
+    "DIESEL": "Diesel"
+  },
+  "drive": {
+    "FWD": "Front-wheel drive",
+    "RWD": "Rear-wheel drive",
+    "AWD": "All-wheel drive"
+  },
+  "gearbox": {
+    "AUTOMATIC": "Automatic",
+    "ROBOT": "Automated manual",
+    "CVT": "CVT",
+    "MANUAL": "Manual"
+  },
+  "body": {
+    "SEDAN": "Sedan",
+    "SUV": "SUV",
+    "CROSSOVER": "Crossover",
+    "MINIVAN": "Minivan",
+    "PICKUP": "Pickup",
+    "COUPE": "Coupe"
+  },
+  "source": {
+    "dealer": "Dealership",
+    "private": "Private seller"
+  },
+  "filter": {
+    "city": "City",
+    "brand": "Make",
+    "model": "Model",
+    "engine": "Fuel",
+    "status": "Availability",
+    "anyCity": "All cities",
+    "anyBrand": "All makes",
+    "anyModel": "All models",
+    "all": "All cars",
+    "isNew": "New cars",
+    "used": "Used cars",
+    "condition": "Condition",
+    "special": "Special offers",
+    "year": "Year",
+    "price": "Price",
+    "from": "min",
+    "to": "max",
+    "show": "Search",
+    "nothing": "No matches",
+    "reset": "Reset filters",
+    "open": "Filters"
+  },
+  "card": {
+    "save": "Save this car",
+    "unsave": "Remove from saved",
+    "hot": "Special offer",
+    "deposit": "Deposit",
+    "arrival": "Arrives around",
+    "isNew": "No mileage",
+    "km": "km",
+    "noPhoto": "No photo",
+    "l": "L",
+    "kwh": "kWh",
+    "more": "View details"
+  },
+  "calc": {
+    "classic": "Loan",
+    "islamic": "Islamic instalments",
+    "kind": "Payment method",
+    "car": "Car",
+    "custom": "Custom amount",
+    "price": "Price",
+    "down": "Down payment",
+    "term": "Term",
+    "rate": "Annual rate",
+    "months": "mo.",
+    "monthly": "Monthly payment",
+    "financed": "Amount financed",
+    "over": "Total interest",
+    "rateHint": "Enter the rate your bank offered.",
+    "islamicHint": "The price is split into equal parts. The partner's markup is fixed in the contract and is not included here."
+  },
+  "form": {
+    "name": "Name",
+    "phone": "Phone",
+    "branch": "Branch",
+    "comment": "Comment",
+    "optional": "optional",
+    "submit": "Send request",
+    "sending": "Sending",
+    "okTitle": "Request sent",
+    "okText": "A manager will contact you at the number you gave.",
+    "again": "Send another",
+    "errors": {
+      "name": "Enter your name, at least two letters.",
+      "phone": "Check the number. Example: 0555 123 456.",
+      "car": "Enter the make, year and mileage of your car.",
+      "unavailable": "The request was not sent: the service is temporarily unavailable. Please try again in a few minutes."
+    }
+  },
+  "footer": {
+    "about": "Car dealership in Bishkek, Osh and Jalal-Abad",
+    "rateSalon": "Dealership rate",
+    "rateNbkr": "National Bank rate",
+    "credits": "Photo credits"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The car may already be sold, or the link is out of date.",
+    "cta": "Browse catalog"
+  },
+  "failure": {
+    "title": "This page is temporarily unavailable",
+    "text": "Please try opening it again in a minute.",
+    "retry": "Try again"
+  }
+}

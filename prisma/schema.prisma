@@ -1,0 +1,846 @@
+// Схема БД экосистемы автосалона «Баха 777».
+// Источник: «Cхема БД.md» (18 таблиц, 6 доменов) и «ТЗ.md».
+// Сверх документа добавлены: таблица sales, users.is_active и категории расходов.
+//
+// Частичные уникальные индексы, CHECK-ограничения и триггер аудита Prisma
+// не описывает: они лежат в конце prisma/migrations/0_init/migration.sql.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────
+// Перечисления
+// ─────────────────────────────────────────────────────────────
+
+enum UserRole {
+  CLIENT
+  OWNER
+  BRANCH_MANAGER
+  ADMIN
+  SALES_MANAGER
+  APPRAISER
+  CREDIT_SPECIALIST
+  LOGISTICIAN
+
+  @@map("user_role")
+}
+
+enum BodyType {
+  SEDAN
+  SUV
+  CROSSOVER
+  MINIVAN
+  PICKUP
+  COUPE
+
+  @@map("body_type")
+}
+
+enum EngineType {
+  PETROL
+  HYBRID
+  ELECTRIC
+  DIESEL
+
+  @@map("engine_type")
+}
+
+enum Transmission {
+  AUTOMATIC
+  ROBOT
+  CVT
+  MANUAL
+
+  @@map("transmission")
+}
+
+enum DriveType {
+  FWD
+  RWD
+  AWD
+
+  @@map("drive_type")
+}
+
+enum VehicleStatus {
+  IN_STOCK
+  IN_TRANSIT
+  LOCKED_FOR_PAYMENT
+  RESERVED
+  SOLD
+
+  @@map("vehicle_status")
+}
+
+enum VehicleMediaType {
+  PHOTO_EXTERIOR
+  PHOTO_INTERIOR
+  VIDEO_REVIEW
+  INSPECTION_REPORT
+
+  @@map("vehicle_media_type")
+}
+
+enum LogisticsStage {
+  PURCHASED
+  SHIPPED
+  AT_BORDER
+  CUSTOMS_CLEARANCE
+  ARRIVED_AT_BRANCH
+
+  @@map("logistics_stage")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+
+  @@map("transaction_type")
+}
+
+enum TransactionCategory {
+  BOOKING_DEPOSIT
+  FULL_PAYMENT
+  BANK_CREDIT_TRANCHE
+  REFUND
+  LOGISTICS_EXPENSE
+  OPERATIONAL_EXPENSE
+  VEHICLE_PURCHASE
+  CUSTOMS_EXPENSE
+  PREP_EXPENSE
+  RENT_EXPENSE
+  SALARY_EXPENSE
+  MARKETING_EXPENSE
+
+  @@map("transaction_category")
+}
+
+enum PaymentMethod {
+  QR_ELQR
+  CARD_ONLINE
+  CASH_KGS
+  CASH_USD
+  BANK_TRANSFER
+
+  @@map("payment_method")
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+
+  @@map("transaction_status")
+}
+
+enum BookingStatus {
+  PAYMENT_LOCK
+  ACTIVE
+  EXPIRED
+  CONVERTED_TO_SALE
+  CANCELLED
+
+  @@map("booking_status")
+}
+
+enum LeadType {
+  BUY_REQUEST
+  TEST_DRIVE
+  FIELD_INSPECTION
+  CREDIT_APPLY
+  TRADE_IN
+  AI_CONSULTATION
+
+  @@map("lead_type")
+}
+
+enum LeadStage {
+  NEW
+  IN_PROGRESS
+  MEETING_SCHEDULED
+  OFFER_SENT
+  WON
+  LOST
+
+  @@map("lead_stage")
+}
+
+enum TestDriveFormat {
+  AT_BRANCH
+  FIELD_VISIT
+
+  @@map("test_drive_format")
+}
+
+enum TestDriveStatus {
+  SCHEDULED
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+
+  @@map("test_drive_status")
+}
+
+enum FinancingType {
+  CLASSIC_CREDIT
+  ISLAMIC_INSTALLMENT
+
+  @@map("financing_type")
+}
+
+enum CreditBankStatus {
+  DRAFT
+  SENT_TO_BANK
+  APPROVED
+  REJECTED
+  ISSUED
+
+  @@map("credit_bank_status")
+}
+
+enum TradeInStatus {
+  AI_EVALUATED
+  INSPECTION_SCHEDULED
+  OFFER_MADE
+  BOUGHT_OUT
+  REJECTED
+
+  @@map("trade_in_status")
+}
+
+enum Language {
+  RU
+  KY
+
+  @@map("language")
+}
+
+enum ChatSender {
+  USER
+  AI_ASSISTANT
+
+  @@map("chat_sender")
+}
+
+enum PublicationType {
+  PROMOTION
+  NEWS
+
+  @@map("publication_type")
+}
+
+enum ListingStatus {
+  pending
+  approved
+  rejected
+
+  @@map("listing_status")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Домен 1: Филиалы, пользователи и безопасность
+// ─────────────────────────────────────────────────────────────
+
+/// Филиалы автосалона
+model Branch {
+  id           String  @id @default(uuid()) @db.Uuid
+  nameRu       String  @map("name_ru") @db.VarChar(150)
+  nameKy       String  @map("name_ky") @db.VarChar(150)
+  /// Строка, а не enum: новые филиалы добавляются без миграции
+  city         String  @db.VarChar(50)
+  addressRu    String  @map("address_ru")
+  addressKy    String  @map("address_ky")
+  /// «широта, долгота»
+  coordinates  String? @db.VarChar(50)
+  phone        String  @db.VarChar(30)
+  /// График работы по дням недели
+  workingHours Json    @map("working_hours")
+  isActive     Boolean @default(true) @map("is_active")
+
+  staff        User[]
+  vehicles     Vehicle[]
+  transactions Transaction[]
+  leads        Lead[]
+  promotions   PromotionNews[]
+  sales        Sale[]
+
+  @@map("branches")
+}
+
+/// Клиенты и сотрудники (единая таблица, RBAC по role)
+model User {
+  id               String   @id @default(uuid()) @db.Uuid
+  role             UserRole
+  /// NULL для OWNER и клиентов
+  branchId         String?  @map("branch_id") @db.Uuid
+  fullName         String   @map("full_name") @db.VarChar(150)
+  /// Основной логин
+  phone            String   @unique @db.VarChar(20)
+  email            String?  @db.VarChar(120)
+  passwordHash     String   @map("password_hash") @db.VarChar(255)
+  telegramChatId   BigInt?  @unique @map("telegram_chat_id")
+  /// false — сотрудник уволен или учётная запись отключена; вход и заявки запрещает приложение
+  isActive         Boolean  @default(true) @map("is_active")
+  isOnShift        Boolean  @default(false) @map("is_on_shift")
+  twoFactorEnabled Boolean  @default(false) @map("two_factor_enabled")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  // Как клиент
+  payments           Transaction[]       @relation("TransactionClient")
+  bookings           Booking[]
+  waitlists          VehicleWaitlist[]
+  leads              Lead[]              @relation("LeadClient")
+  purchases          Sale[]              @relation("SaleClient")
+  creditApplications CreditApplication[] @relation("CreditClient")
+  tradeInRequests    TradeInRequest[]    @relation("TradeInClient")
+  aiChatSessions     AiChatSession[]
+
+  // Как сотрудник
+  auditLogs           AuditLog[]
+  managedLogistics    VehicleLogistics[]
+  exchangeRateUpdates ExchangeRate[]
+  assignedLeads       Lead[]              @relation("LeadAssignedStaff")
+  managedSales        Sale[]              @relation("SaleManager")
+  managedTestDrives   TestDrive[]
+  handledCredits      CreditApplication[] @relation("CreditSpecialist")
+  appraisedTradeIns   TradeInRequest[]    @relation("TradeInAppraiser")
+  moderatedListings   PrivateListing[]
+
+  // Поиск свободных сотрудников филиала для Telegram-бота
+  @@index([branchId, role, isOnShift])
+  @@map("users")
+}
+
+/// Журнал аудита. UPDATE, DELETE и TRUNCATE запрещены триггерами в БД
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  /// UPDATE_PRICE, DELETE_CAR и др.
+  action     String   @db.VarChar(100)
+  /// Имя таблицы; связь полиморфная, поэтому без FK
+  entityType String   @map("entity_type") @db.VarChar(50)
+  entityId   String   @map("entity_id") @db.Uuid
+  oldValue   Json?    @map("old_value")
+  newValue   Json?    @map("new_value")
+  ipAddress  String   @map("ip_address") @db.VarChar(45)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Домен 2: Автомобили, медиа и логистика
+// ─────────────────────────────────────────────────────────────
+
+/// Публичный каталог. Себестоимость здесь не хранить, она в VehicleFinancials
+model Vehicle {
+  id               String        @id @default(uuid()) @db.Uuid
+  /// Текущий или целевой филиал
+  branchId         String        @map("branch_id") @db.Uuid
+  vin              String        @unique @db.VarChar(17)
+  brand            String        @db.VarChar(50)
+  model            String        @db.VarChar(80)
+  generation       String?       @db.VarChar(80)
+  year             Int
+  bodyType         BodyType      @map("body_type")
+  engineType       EngineType    @map("engine_type")
+  /// Объём ДВС (л) или ёмкость батареи (кВт·ч) для ELECTRIC
+  engineVolume     Decimal       @map("engine_volume") @db.Decimal(4, 1)
+  transmission     Transmission
+  driveType        DriveType     @map("drive_type")
+  mileageKm        Int           @default(0) @map("mileage_km")
+  colorRu          String        @map("color_ru") @db.VarChar(50)
+  colorKy          String        @map("color_ky") @db.VarChar(50)
+  trimName         String        @map("trim_name") @db.VarChar(100)
+  /// Список опций на RU и KY
+  specsJson        Json          @map("specs_json")
+  priceUsd         Decimal       @map("price_usd") @db.Decimal(12, 2)
+  discountUsd      Decimal       @default(0) @map("discount_usd") @db.Decimal(12, 2)
+  depositAmountUsd Decimal       @map("deposit_amount_usd") @db.Decimal(10, 2)
+  status           VehicleStatus @default(IN_STOCK)
+  isHotDeal        Boolean       @default(false) @map("is_hot_deal")
+  has3dModel       Boolean       @default(false) @map("has_3d_model")
+  model3dUrl       String?       @map("model_3d_url") @db.VarChar(255)
+  seoSlug          String        @unique @map("seo_slug") @db.VarChar(200)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  branch             Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  media              VehicleMedia[]
+  logistics          VehicleLogistics?
+  financials         VehicleFinancials?
+  sale               Sale?
+  transactions       Transaction[]
+  bookings           Booking[]
+  waitlists          VehicleWaitlist[]
+  leads              Lead[]
+  testDrives         TestDrive[]
+  creditApplications CreditApplication[]
+  /// Заявки, где это авто хотят получить в обмен
+  tradeInTargets     TradeInRequest[]    @relation("TradeInTargetVehicle")
+  /// Заявка Trade-in, по которой это авто попало на склад
+  tradeInSource      TradeInRequest?     @relation("TradeInStockVehicle")
+
+  @@index([status, branchId])
+  @@index([status, createdAt])
+  @@index([status, priceUsd])
+  @@index([brand, model, year])
+  @@index([branchId])
+  @@map("vehicles")
+}
+
+/// Фотографии, видео и документы авто
+model VehicleMedia {
+  id        String           @id @default(uuid()) @db.Uuid
+  vehicleId String           @map("vehicle_id") @db.Uuid
+  type      VehicleMediaType
+  url       String           @db.VarChar(255)
+  /// 1 — обложка
+  sortOrder Int              @default(1) @map("sort_order")
+
+  vehicle Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  /// Есть у фото, загруженных через админ-панель; url тогда вида /car-photos/{id}
+  file    VehicleMediaFile?
+
+  @@index([vehicleId, sortOrder])
+  @@map("vehicle_media")
+}
+
+/// Содержимое загруженного фото. Отдельно от vehicle_media, чтобы каталог не читал картинки
+model VehicleMediaFile {
+  mediaId     String @id @map("media_id") @db.Uuid
+  contentType String @map("content_type") @db.VarChar(20)
+  data        Bytes
+
+  media VehicleMedia @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@map("vehicle_media_files")
+}
+
+/// Трекер доставки авто «В пути» (текущий этап)
+model VehicleLogistics {
+  id                   String         @id @default(uuid()) @db.Uuid
+  vehicleId            String         @unique @map("vehicle_id") @db.Uuid
+  logisticianId        String         @map("logistician_id") @db.Uuid
+  currentStage         LogisticsStage @map("current_stage")
+  originCountry        String         @map("origin_country") @db.VarChar(80)
+  currentLocationNote  String?        @map("current_location_note") @db.VarChar(255)
+  estimatedArrivalDate DateTime?      @map("estimated_arrival_date") @db.Date
+  updatedAt            DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  vehicle     Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  logistician User    @relation(fields: [logisticianId], references: [id], onDelete: Restrict)
+
+  @@index([logisticianId, currentStage])
+  @@map("vehicle_logistics")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Домен 3: Закрытый финансовый учёт и ERP
+// ─────────────────────────────────────────────────────────────
+
+/// Себестоимость и прибыль. Доступ: OWNER и BRANCH_MANAGER своего филиала
+model VehicleFinancials {
+  id               String  @id @default(uuid()) @db.Uuid
+  vehicleId        String  @unique @map("vehicle_id") @db.Uuid
+  purchasePriceUsd Decimal @map("purchase_price_usd") @db.Decimal(12, 2)
+  logisticsCostUsd Decimal @default(0) @map("logistics_cost_usd") @db.Decimal(12, 2)
+  customsDutyUsd   Decimal @default(0) @map("customs_duty_usd") @db.Decimal(12, 2)
+  prepCostUsd      Decimal @default(0) @map("prep_cost_usd") @db.Decimal(12, 2)
+  /// Закуп + логистика + таможня + подготовка; равенство проверяет CHECK в БД
+  totalCostUsd     Decimal @map("total_cost_usd") @db.Decimal(12, 2)
+  managerBonusUsd  Decimal @default(0) @map("manager_bonus_usd") @db.Decimal(10, 2)
+  /// Цена продажи − totalCostUsd − managerBonusUsd; может быть отрицательной
+  netProfitUsd     Decimal @default(0) @map("net_profit_usd") @db.Decimal(12, 2)
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@map("vehicle_financials")
+}
+
+/// Касса, QR-платежи и ДДС. Суммы всегда положительные, направление задаёт type
+model Transaction {
+  id                   String              @id @default(uuid()) @db.Uuid
+  branchId             String              @map("branch_id") @db.Uuid
+  /// NULL для общих расходов
+  vehicleId            String?             @map("vehicle_id") @db.Uuid
+  /// NULL для расходов
+  clientId             String?             @map("client_id") @db.Uuid
+  type                 TransactionType
+  category             TransactionCategory
+  amountUsd            Decimal             @map("amount_usd") @db.Decimal(12, 2)
+  amountKgs            Decimal             @map("amount_kgs") @db.Decimal(14, 2)
+  appliedExchangeRate  Decimal             @map("applied_exchange_rate") @db.Decimal(8, 4)
+  paymentMethod        PaymentMethod       @map("payment_method")
+  /// Уникален, чтобы повторный вебхук шлюза не создал второй платёж
+  gatewayTransactionId String?             @unique @map("gateway_transaction_id") @db.VarChar(150)
+  status               TransactionStatus   @default(PENDING)
+  receiptPdfUrl        String?             @map("receipt_pdf_url") @db.VarChar(255)
+  comment              String?
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  branch  Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  client  User?    @relation("TransactionClient", fields: [clientId], references: [id], onDelete: Restrict)
+  booking Booking?
+
+  @@index([branchId, createdAt])
+  @@index([vehicleId])
+  @@index([clientId])
+  @@index([status, createdAt])
+  @@map("transactions")
+}
+
+/// История курсов USD → KGS; действует последняя запись
+model ExchangeRate {
+  id          String   @id @default(uuid()) @db.Uuid
+  nbkrRate    Decimal  @map("nbkr_rate") @db.Decimal(8, 4)
+  salonRate   Decimal  @map("salon_rate") @db.Decimal(8, 4)
+  /// NULL при автообновлении
+  updatedById String?  @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([updatedById])
+  @@map("exchange_rates")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Домен 4: Бронирование, CRM и тест-драйвы
+// ─────────────────────────────────────────────────────────────
+
+/// Бронирование: 15 минут на оплату, затем 48 часов активной брони.
+/// Не более одной брони PAYMENT_LOCK/ACTIVE на авто (частичный индекс в БД)
+model Booking {
+  id               String        @id @default(uuid()) @db.Uuid
+  vehicleId        String        @map("vehicle_id") @db.Uuid
+  clientId         String        @map("client_id") @db.Uuid
+  /// NULL до оплаты задатка
+  transactionId    String?       @unique @map("transaction_id") @db.Uuid
+  status           BookingStatus
+  lockExpiresAt    DateTime      @map("lock_expires_at") @db.Timestamptz(3)
+  bookingExpiresAt DateTime?     @map("booking_expires_at") @db.Timestamptz(3)
+  contractPdfUrl   String?       @map("contract_pdf_url") @db.VarChar(255)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  vehicle     Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  client      User         @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  sale        Sale?
+
+  @@index([vehicleId])
+  @@index([clientId, createdAt])
+  // Фоновое снятие просроченных блокировок и броней
+  @@index([status, lockExpiresAt])
+  @@index([status, bookingExpiresAt])
+  @@map("bookings")
+}
+
+/// Подписка на уведомление об отмене брони
+model VehicleWaitlist {
+  id         String   @id @default(uuid()) @db.Uuid
+  vehicleId  String   @map("vehicle_id") @db.Uuid
+  clientId   String   @map("client_id") @db.Uuid
+  isNotified Boolean  @default(false) @map("is_notified")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  client  User    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, clientId])
+  @@index([clientId])
+  @@map("vehicle_waitlists")
+}
+
+/// CRM-воронка и диспетчер Telegram-бота.
+/// «Кто первый взял»: updateMany({ where: { id, assignedStaffId: null } }) и проверка count
+model Lead {
+  id                 String    @id @default(uuid()) @db.Uuid
+  branchId           String    @map("branch_id") @db.Uuid
+  clientId           String    @map("client_id") @db.Uuid
+  /// NULL для общих заявок
+  vehicleId          String?   @map("vehicle_id") @db.Uuid
+  /// NULL, пока заявку не взяли в работу
+  assignedStaffId    String?   @map("assigned_staff_id") @db.Uuid
+  leadType           LeadType  @map("lead_type")
+  stage              LeadStage @default(NEW)
+  /// ID сообщений в чатах сотрудников для блокировки кнопок
+  telegramMessageIds Json?     @map("telegram_message_ids")
+  slaEscalated       Boolean   @default(false) @map("sla_escalated")
+  notes              String?
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  takenAt            DateTime? @map("taken_at") @db.Timestamptz(3)
+
+  branch             Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  client             User                @relation("LeadClient", fields: [clientId], references: [id], onDelete: Restrict)
+  vehicle            Vehicle?            @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  assignedStaff      User?               @relation("LeadAssignedStaff", fields: [assignedStaffId], references: [id], onDelete: Restrict)
+  testDrives         TestDrive[]
+  creditApplications CreditApplication[]
+  tradeInRequests    TradeInRequest[]
+  sales              Sale[]
+
+  @@index([branchId, stage, createdAt])
+  @@index([assignedStaffId, stage])
+  @@index([clientId])
+  @@index([vehicleId])
+  // Контроль SLA: непринятые заявки старше 3 минут
+  @@index([stage, slaEscalated, createdAt])
+  @@map("leads")
+}
+
+/// Тест-драйвы и выездные осмотры.
+/// Один слот на авто и на менеджера для SCHEDULED (частичные индексы в БД)
+model TestDrive {
+  id            String          @id @default(uuid()) @db.Uuid
+  leadId        String          @map("lead_id") @db.Uuid
+  vehicleId     String          @map("vehicle_id") @db.Uuid
+  /// NULL, пока заявку не взял менеджер
+  managerId     String?         @map("manager_id") @db.Uuid
+  format        TestDriveFormat
+  /// Обязателен для FIELD_VISIT (CHECK в БД)
+  clientAddress String?         @map("client_address")
+  scheduledAt   DateTime        @map("scheduled_at") @db.Timestamptz(3)
+  status        TestDriveStatus @default(SCHEDULED)
+
+  lead    Lead    @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  manager User?   @relation(fields: [managerId], references: [id], onDelete: Restrict)
+
+  @@index([leadId])
+  @@index([vehicleId, scheduledAt])
+  @@index([managerId, scheduledAt])
+  @@map("test_drives")
+}
+
+/// Состоявшаяся продажа: фактическая цена, дата и менеджер сделки
+model Sale {
+  id                  String   @id @default(uuid()) @db.Uuid
+  /// Одна продажа на карточку авто
+  vehicleId           String   @unique @map("vehicle_id") @db.Uuid
+  /// Филиал, в котором закрыта сделка
+  branchId            String   @map("branch_id") @db.Uuid
+  clientId            String   @map("client_id") @db.Uuid
+  managerId           String   @map("manager_id") @db.Uuid
+  /// NULL, если клиент пришёл без заявки
+  leadId              String?  @map("lead_id") @db.Uuid
+  /// NULL, если продажа прошла без брони
+  bookingId           String?  @unique @map("booking_id") @db.Uuid
+  /// Фактическая цена продажи с учётом скидок
+  salePriceUsd        Decimal  @map("sale_price_usd") @db.Decimal(12, 2)
+  /// Курс USD → KGS на момент сделки
+  appliedExchangeRate Decimal  @map("applied_exchange_rate") @db.Decimal(8, 4)
+  contractPdfUrl      String?  @map("contract_pdf_url") @db.VarChar(255)
+  soldAt              DateTime @default(now()) @map("sold_at") @db.Timestamptz(3)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  vehicle Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  branch  Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  client  User     @relation("SaleClient", fields: [clientId], references: [id], onDelete: Restrict)
+  manager User     @relation("SaleManager", fields: [managerId], references: [id], onDelete: Restrict)
+  lead    Lead?    @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, soldAt])
+  @@index([managerId, soldAt])
+  @@index([clientId])
+  @@index([leadId])
+  @@map("sales")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Домен 5: Кредитование и Trade-in
+// ─────────────────────────────────────────────────────────────
+
+/// Заявки на автокредит и рассрочку
+model CreditApplication {
+  id                       String           @id @default(uuid()) @db.Uuid
+  leadId                   String           @map("lead_id") @db.Uuid
+  clientId                 String           @map("client_id") @db.Uuid
+  vehicleId                String           @map("vehicle_id") @db.Uuid
+  /// NULL, пока заявку не взял специалист
+  creditSpecialistId       String?          @map("credit_specialist_id") @db.Uuid
+  bankPartner              String           @map("bank_partner") @db.VarChar(100)
+  financingType            FinancingType    @map("financing_type")
+  downPaymentUsd           Decimal          @map("down_payment_usd") @db.Decimal(12, 2)
+  /// 6–60 месяцев (CHECK в БД)
+  termMonths               Int              @map("term_months")
+  monthlyPaymentUsd        Decimal          @map("monthly_payment_usd") @db.Decimal(10, 2)
+  /// Файл шифрует приложение (AES-256), здесь только ссылка
+  passportScanEncryptedUrl String?          @map("passport_scan_encrypted_url") @db.VarChar(255)
+  bankStatus               CreditBankStatus @default(DRAFT) @map("bank_status")
+
+  lead             Lead    @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  client           User    @relation("CreditClient", fields: [clientId], references: [id], onDelete: Restrict)
+  vehicle          Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  creditSpecialist User?   @relation("CreditSpecialist", fields: [creditSpecialistId], references: [id], onDelete: Restrict)
+
+  @@index([leadId])
+  @@index([clientId])
+  @@index([vehicleId])
+  @@index([creditSpecialistId, bankStatus])
+  @@map("credit_applications")
+}
+
+/// Trade-in: оценка ИИ, очный осмотр и постановка на склад
+model TradeInRequest {
+  id                      String        @id @default(uuid()) @db.Uuid
+  leadId                  String        @map("lead_id") @db.Uuid
+  clientId                String        @map("client_id") @db.Uuid
+  /// NULL, пока не назначен оценщик
+  appraiserId             String?       @map("appraiser_id") @db.Uuid
+  /// NULL при простом выкупе
+  targetVehicleId         String?       @map("target_vehicle_id") @db.Uuid
+  clientCarBrand          String        @map("client_car_brand") @db.VarChar(50)
+  clientCarModel          String        @map("client_car_model") @db.VarChar(80)
+  clientCarYear           Int           @map("client_car_year")
+  clientCarMileage        Int           @map("client_car_mileage")
+  clientCarVin            String?       @map("client_car_vin") @db.VarChar(17)
+  /// Массив ссылок на фото клиента
+  clientPhotos            Json          @map("client_photos")
+  aiEstimatedMinUsd       Decimal?      @map("ai_estimated_min_usd") @db.Decimal(12, 2)
+  aiEstimatedMaxUsd       Decimal?      @map("ai_estimated_max_usd") @db.Decimal(12, 2)
+  aiReasoningRu           String?       @map("ai_reasoning_ru")
+  aiReasoningKy           String?       @map("ai_reasoning_ky")
+  /// Чек-лист очного осмотра (120 пунктов)
+  inspectionChecklistJson Json?         @map("inspection_checklist_json")
+  finalBuyoutPriceUsd     Decimal?      @map("final_buyout_price_usd") @db.Decimal(12, 2)
+  /// Карточка авто на складе после выкупа
+  createdStockVehicleId   String?       @unique @map("created_stock_vehicle_id") @db.Uuid
+  status                  TradeInStatus
+
+  lead                Lead     @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  client              User     @relation("TradeInClient", fields: [clientId], references: [id], onDelete: Restrict)
+  appraiser           User?    @relation("TradeInAppraiser", fields: [appraiserId], references: [id], onDelete: Restrict)
+  targetVehicle       Vehicle? @relation("TradeInTargetVehicle", fields: [targetVehicleId], references: [id], onDelete: Restrict)
+  createdStockVehicle Vehicle? @relation("TradeInStockVehicle", fields: [createdStockVehicleId], references: [id], onDelete: Restrict)
+
+  @@index([leadId])
+  @@index([clientId])
+  @@index([appraiserId, status])
+  @@index([targetVehicleId])
+  @@map("trade_in_requests")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Домен 6: ИИ-консультант и маркетинг
+// ─────────────────────────────────────────────────────────────
+
+/// Сессии ИИ-автоподборщика
+model AiChatSession {
+  id                    String   @id @default(uuid()) @db.Uuid
+  /// NULL для гостей
+  userId                String?  @map("user_id") @db.Uuid
+  /// Токен браузера для привязки истории при входе
+  sessionToken          String   @unique @map("session_token") @db.VarChar(120)
+  language              Language @default(RU)
+  extractedPreferences  Json?    @map("extracted_preferences")
+  recommendedVehicleIds Json?    @map("recommended_vehicle_ids")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user     User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  messages AiChatMessage[]
+
+  @@index([userId, createdAt])
+  @@map("ai_chat_sessions")
+}
+
+/// Сообщения в чате с ИИ
+model AiChatMessage {
+  id        String     @id @default(uuid()) @db.Uuid
+  sessionId String     @map("session_id") @db.Uuid
+  sender    ChatSender
+  content   String
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session AiChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("ai_chat_messages")
+}
+
+/// Новости и акции
+model PromotionNews {
+  id          String          @id @default(uuid()) @db.Uuid
+  /// NULL — акция для всей сети
+  branchId    String?         @map("branch_id") @db.Uuid
+  type        PublicationType
+  titleRu     String          @map("title_ru") @db.VarChar(200)
+  titleKy     String          @map("title_ky") @db.VarChar(200)
+  contentRu   String          @map("content_ru")
+  contentKy   String          @map("content_ky")
+  bannerUrl   String          @map("banner_url") @db.VarChar(255)
+  validUntil  DateTime?       @map("valid_until") @db.Timestamptz(3)
+  isPublished Boolean         @default(false) @map("is_published")
+  seoSlug     String          @unique @map("seo_slug") @db.VarChar(200)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([isPublished, type])
+  @@index([branchId])
+  @@map("promotions_news")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Домен 7: Объявления частных продавцов
+// ─────────────────────────────────────────────────────────────
+
+/// Объявление со страницы /sell. В каталог попадает только approved
+model PrivateListing {
+  id            String        @id @default(uuid()) @db.Uuid
+  status        ListingStatus @default(pending)
+  brand         String        @db.VarChar(50)
+  model         String        @db.VarChar(80)
+  year          Int
+  mileageKm     Int           @map("mileage_km")
+  priceUsd      Decimal       @map("price_usd") @db.Decimal(12, 2)
+  engineType    EngineType    @map("engine_type")
+  transmission  Transmission?
+  driveType     DriveType?    @map("drive_type")
+  city          String        @db.VarChar(50)
+  description   String?
+  sellerName    String        @map("seller_name") @db.VarChar(150)
+  /// Публикуется в одобренном объявлении
+  phone         String        @db.VarChar(20)
+  /// NULL, пока объявление не проверили
+  moderatedById String?       @map("moderated_by") @db.Uuid
+  moderatedAt   DateTime?     @map("moderated_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  moderatedBy User?          @relation(fields: [moderatedById], references: [id], onDelete: Restrict)
+  photos      ListingPhoto[]
+
+  @@index([status, createdAt])
+  @@index([moderatedById])
+  @@map("private_listings")
+}
+
+/// Фото объявления. Хранятся в базе: до одобрения их видит только администратор
+model ListingPhoto {
+  id          String @id @default(uuid()) @db.Uuid
+  listingId   String @map("listing_id") @db.Uuid
+  /// 0 — обложка
+  sortOrder   Int    @map("sort_order")
+  contentType String @map("content_type") @db.VarChar(20)
+  data        Bytes
+
+  listing PrivateListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, sortOrder])
+  @@map("listing_photos")
+}
