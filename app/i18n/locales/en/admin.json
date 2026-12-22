@@ -186,7 +186,12 @@
     "deleteTitle": "Delete {car}?",
     "deleteText": "The car and its photos will disappear from the catalog and the admin panel. This cannot be undone.",
     "deleteConfirm": "Delete forever",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "stockTitle": "Dealership cars",
+    "privateTitle": "Private sellers’ listings on the site",
+    "privateHint": "Buyers see these cars in the catalog too. Users submit them through “Sell a car”; they appear after approval and a paid placement. Click a listing to open it under Requests → Approved and take it off the site if needed.",
+    "privateEmpty": "There are no private sellers’ listings on the site right now.",
+    "privateSeller": "private seller"
   },
   "payment": {
     "published": "Listing fee paid, live on the site",

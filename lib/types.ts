@@ -220,8 +220,11 @@ export type AdminDashboard = {
 export type Paged<T> = { items: T[]; page: number; hasMore: boolean };
 export type BranchError = "required" | "phone" | "coordinates" | "failed";
 
+/** Автомобиль в списке панели. seller: объявление частного продавца, его правят в модерации, а не в форме салона. */
 export type AdminCar = {
   id: string;
+  href: string;
+  seller: string | null;
   title: string;
   status: VehicleStatus;
   priceUsd: number;

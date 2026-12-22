@@ -70,7 +70,7 @@ const listingSelect = {
 } satisfies Prisma.PrivateListingSelect;
 
 /** В каталоге только одобренные объявления с оплаченным размещением. */
-const publicListing = { status: "approved", publishedAt: { not: null } } satisfies Prisma.PrivateListingWhereInput;
+export const PUBLIC_LISTING = { status: "approved", publishedAt: { not: null } } satisfies Prisma.PrivateListingWhereInput;
 
 function fromVehicle(v: Prisma.VehicleGetPayload<{ select: typeof vehicleSelect }>): CarCard {
   return {
@@ -139,7 +139,7 @@ export async function getCars(): Promise<CarList> {
   };
   const loadListings = async () => {
     const rows = await getDb().privateListing.findMany({
-      where: publicListing,
+      where: PUBLIC_LISTING,
       orderBy: { publishedAt: "desc" },
       take: 200,
       select: listingSelect,
@@ -198,7 +198,7 @@ export async function getCar(id: string): Promise<CarDetails | null> {
   }
 
   const listing = await db.privateListing.findFirst({
-    where: { id, ...publicListing },
+    where: { id, ...PUBLIC_LISTING },
     select: { ...listingSelect, description: true, sellerName: true, phone: true, whatsapp: true },
   });
   if (!listing) return null;

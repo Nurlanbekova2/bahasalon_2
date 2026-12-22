@@ -4,7 +4,7 @@ import { ArrowRight, MapPin, Tag } from "lucide-react";
 import Link from "next/link";
 import { carName, cityName, finalPrice, isHot } from "@/lib/catalog";
 import type { CarCard as Car } from "@/lib/types";
-import { CarPhoto, FavoriteButton, StatusLabel } from "./car-bits";
+import { CarPhoto, FavoriteButton, SourceBadge, StatusLabel } from "./car-bits";
 import { usePreferences } from "./preferences";
 
 /** Короткая карточка. Все характеристики открываются по нажатию, на странице автомобиля. */
@@ -47,6 +47,8 @@ export function CarCard({ car }: { car: Car }) {
             <MapPin size={15} aria-hidden />
             {cityName(car.city, t)}
           </span>
+          {/* Машину продаёт не салон: покупатель видит это сразу, как и в админ-панели. */}
+          {car.source === "private" && <SourceBadge source="private" />}
         </p>
         <div className="mt-auto pt-3 sm:pt-5">
           <p className="flex flex-wrap items-baseline gap-x-3">

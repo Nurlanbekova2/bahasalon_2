@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import type { Prisma } from "@/generated/prisma/client";
-import { CAR_PHOTO_TYPES, currentStatus, isUuid, openBooking } from "./cars";
+import { CAR_PHOTO_TYPES, currentStatus, isUuid, listingStatus, openBooking, openDeposits, photoUrl, PUBLIC_LISTING } from "./cars";
 import { getDb } from "./db";
 import type { AdminBranch, AdminCar, AdminCarForm, AdminDashboard, AdminEvent, AdminLead, AdminUser, AuditAction, Paged } from "./types";
 
@@ -195,6 +195,8 @@ export async function getStock(page: number): Promise<Paged<AdminCar>> {
   });
   return paged(rows, page, (row) => ({
     id: row.id,
+    href: `/admin/cars/edit?id=${row.id}`,
+    seller: null,
     title: `${row.brand} ${row.model} ${row.year}`,
     status: currentStatus(row),
     priceUsd: Number(row.priceUsd),
@@ -202,6 +204,32 @@ export async function getStock(page: number): Promise<Paged<AdminCar>> {
     isHotDeal: row.isHotDeal,
     image: row.media[0]?.url ?? null,
     at: stamp(row.createdAt),
+  }));
+}
+
+/** Объявления частных продавцов, которые сейчас видны в каталоге сайта: те же условия, что в lib/cars.ts. */
+export async function getSiteListings(): Promise<AdminCar[]> {
+  const rows = await getDb().privateListing.findMany({
+    where: PUBLIC_LISTING,
+    orderBy: { publishedAt: "desc" },
+    take: 200,
+    select: {
+      id: true, brand: true, model: true, year: true, priceUsd: true, city: true, sellerName: true, publishedAt: true,
+      photos: { orderBy: { sortOrder: "asc" }, take: 1, select: { id: true } },
+      payments: openDeposits,
+    },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    href: "/admin/listings?status=approved",
+    seller: row.sellerName,
+    title: `${row.brand} ${row.model} ${row.year}`,
+    status: listingStatus(row.payments),
+    priceUsd: Number(row.priceUsd),
+    branch: row.city,
+    isHotDeal: false,
+    image: row.photos[0] ? photoUrl(row.photos[0].id) : null,
+    at: stamp(row.publishedAt ?? new Date()),
   }));
 }
 

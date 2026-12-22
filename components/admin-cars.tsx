@@ -16,8 +16,39 @@ import { usePreferences } from "./preferences";
 
 const statusName = (status: VehicleStatus, t: Dict) => (status === "SOLD" ? t.admin.cars.sold : t.status[status]);
 
-export function CarList({ data }: { data: Paged<AdminCar> }) {
+function CarRow({ car }: { car: AdminCar }) {
   const { t, money } = usePreferences();
+  const c = t.admin.cars;
+  return (
+    <li>
+      <Link
+        href={car.href}
+        prefetch={false}
+        className="flex items-center gap-4 rounded-xl border border-line bg-card p-3 transition-colors hover:border-muted sm:gap-5 sm:p-4"
+      >
+        <span className="h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-raised sm:h-20 sm:w-28">
+          {/* eslint-disable-next-line @next/next/no-img-element -- фото уже сжато при загрузке */}
+          {car.image && <img src={car.image} alt="" loading="lazy" className="size-full object-cover" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <strong className="block font-semibold break-words">{car.title}</strong>
+          <span className="mt-1 block text-sm text-muted">
+            {car.seller ? `${c.privateSeller}: ${car.seller}, ${car.branch}` : car.branch}, {car.at}
+            {car.isHotDeal && `, ${c.hot.toLowerCase()}`}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <strong className="block font-semibold">{money(car.priceUsd)}</strong>
+          <span className={`mt-1 block text-sm ${car.status === "IN_STOCK" ? "text-ok" : "text-muted"}`}>{statusName(car.status, t)}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** data: автомобили салона; listings: объявления частных продавцов, которые сейчас видны в каталоге. */
+export function CarList({ data, listings }: { data: Paged<AdminCar>; listings: AdminCar[] }) {
+  const { t } = usePreferences();
   const c = t.admin.cars;
   return (
     <>
@@ -28,38 +59,29 @@ export function CarList({ data }: { data: Paged<AdminCar> }) {
           {c.add}
         </Link>
       </div>
+      <h2 className="mt-8 font-display text-lg font-bold">{c.stockTitle}</h2>
       {data.items.length > 0 ? (
-        <ul className="mt-6 grid gap-3">
+        <ul className="mt-4 grid gap-3">
           {data.items.map((car) => (
-            <li key={car.id}>
-              <Link
-                href={`/admin/cars/edit?id=${car.id}`}
-                prefetch={false}
-                className="flex items-center gap-4 rounded-xl border border-line bg-card p-3 transition-colors hover:border-muted sm:gap-5 sm:p-4"
-              >
-                <span className="h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-raised sm:h-20 sm:w-28">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- фото уже сжато при загрузке */}
-                  {car.image && <img src={car.image} alt="" loading="lazy" className="size-full object-cover" />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <strong className="block font-semibold break-words">{car.title}</strong>
-                  <span className="mt-1 block text-sm text-muted">
-                    {car.branch}, {car.at}
-                    {car.isHotDeal && `, ${c.hot.toLowerCase()}`}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <strong className="block font-semibold">{money(car.priceUsd)}</strong>
-                  <span className={`mt-1 block text-sm ${car.status === "IN_STOCK" ? "text-ok" : "text-muted"}`}>{statusName(car.status, t)}</span>
-                </span>
-              </Link>
-            </li>
+            <CarRow key={car.id} car={car} />
           ))}
         </ul>
       ) : (
         <Empty>{c.empty}</Empty>
       )}
       <Pager page={data.page} hasMore={data.hasMore} href={(page) => `/admin/cars?page=${page}`} />
+
+      <h2 className="mt-12 font-display text-lg font-bold">{c.privateTitle}</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{c.privateHint}</p>
+      {listings.length > 0 ? (
+        <ul className="mt-4 grid gap-3">
+          {listings.map((car) => (
+            <CarRow key={car.id} car={car} />
+          ))}
+        </ul>
+      ) : (
+        <Empty>{c.privateEmpty}</Empty>
+      )}
     </>
   );
 }
