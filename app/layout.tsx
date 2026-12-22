@@ -5,7 +5,6 @@ import { Header } from "@/components/header";
 import { PreferencesProvider } from "@/components/preferences";
 import { SiteOnly } from "@/components/site-only";
 import { SkipLink } from "@/components/skip-link";
-import { getCars } from "@/lib/cars";
 import { pageMetadata } from "@/lib/metadata";
 import { getBranches, getRate } from "@/lib/site";
 import "./globals.css";
@@ -34,7 +33,7 @@ export const viewport: Viewport = { themeColor: "#08080a" };
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch{}`;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [rate, { isDemo }, branches] = await Promise.all([getRate(), getCars(), getBranches()]);
+  const [rate, branches] = await Promise.all([getRate(), getBranches()]);
   return (
     <html lang="ru" data-theme="dark" suppressHydrationWarning className={`${onest.variable} ${fira.variable} antialiased`}>
       <head>
@@ -44,13 +43,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <PreferencesProvider rate={rate}>
           <SkipLink />
           <SiteOnly>
-            <Header phone={branches.find((branch) => branch.phone)?.phone ?? null} />
+            <Header phone={branches[0]?.phone ?? null} />
           </SiteOnly>
           <main id="main" tabIndex={-1} className="outline-none">
             {children}
           </main>
           <SiteOnly>
-            <Footer showSamples={isDemo} />
+            <Footer />
           </SiteOnly>
         </PreferencesProvider>
       </body>

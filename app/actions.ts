@@ -6,8 +6,9 @@ import { isUuid } from "@/lib/cars";
 import { getDb } from "@/lib/db";
 import { normalizePhone } from "@/lib/format";
 import { readImages } from "@/lib/images";
-import { CITIES, DRIVES, ENGINES, GEARBOXES, MAX_PHOTOS, MIN_YEAR, type SellError } from "@/lib/listing-rules";
+import { DRIVES, ENGINES, GEARBOXES, MAX_PHOTOS, MIN_YEAR, type SellError } from "@/lib/listing-rules";
 import { isLimited } from "@/lib/rate-limit";
+import { citiesOf, getBranches } from "@/lib/site";
 import { LEAD_TYPES, type LeadResult } from "@/lib/types";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -119,7 +120,10 @@ export async function submitListing(form: FormData): Promise<{ ok: true } | { ok
   if (!engineType) return fail("engine");
   const priceUsd = integer(form, "price");
   if (!(priceUsd >= 100 && priceUsd <= 5_000_000)) return fail("price");
-  const city = oneOf(CITIES, text(form, "city", 50));
+  // Пока филиалов нет, город вписывают сами; после первого филиала выбирают из городов салона.
+  const cities = citiesOf(await getBranches());
+  const typed = text(form, "city", 50).replace(/\s+/g, " ");
+  const city = cities.length > 0 ? oneOf(cities, typed) : typed;
   if (!city) return fail("city");
 
   const files = form.getAll("photos").filter((file): file is File => file instanceof File && file.size > 0);

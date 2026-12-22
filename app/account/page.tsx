@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { FormSkeleton } from "@/components/skeletons";
 import { Account, AuthForm } from "@/components/account";
 import { getClientId, getUser, safeNext } from "@/lib/auth";
 import { getMyListings } from "@/lib/listing-payments";
@@ -36,7 +37,7 @@ async function Content({ searchParams }: PageProps<"/account">) {
 
 export default function Page(props: PageProps<"/account">) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<FormSkeleton fields={3} />}>
       <Content {...props} />
     </Suspense>
   );

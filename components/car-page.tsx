@@ -193,12 +193,6 @@ export function CarPage({ car, branches }: { car: CarDetails; branches: BranchDt
               </button>
             )}
           </div>
-          {car.isDemo && (
-            <p className="mt-5 flex gap-2.5 text-sm text-muted">
-              <Info size={18} aria-hidden className="mt-0.5 shrink-0" />
-              {t.car.pay.errors.demo}
-            </p>
-          )}
           {!dealer && (
             <p className="mt-5 flex gap-2.5 text-sm text-muted">
               <Info size={18} aria-hidden className="mt-0.5 shrink-0" />

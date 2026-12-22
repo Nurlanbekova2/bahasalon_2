@@ -1,18 +1,18 @@
 {
   "meta": {
     "title": "Car catalog: Baha 777",
-    "description": "Cars from the dealership and private sellers in Bishkek, Osh and Jalal-Abad."
+    "description": "Cars from the dealership and private sellers in Kyrgyzstan."
   },
   "title": "Cars for sale",
   "savedTitle": "Saved cars",
   "showAll": "Show all cars",
   "found": "Found: {count}",
   "empty": "No cars match these filters",
-  "emptyHint": "Change the filters or reset them.",
+  "emptyHint": "Remove one of the selected filters or clear them all.",
   "savedEmpty": "No saved cars yet",
   "savedHint": "Tap the heart on a card to save a car.",
   "error": "The catalogue is temporarily unavailable",
-  "errorHint": "Refresh the page in a minute.",
+  "errorHint": "Could not reach the database. Refresh the page in a minute.",
   "more": "Show more",
   "sort": "Sort",
   "sorts": {
@@ -20,5 +20,10 @@
     "price": "price: low to high",
     "-price": "price: high to low"
   },
-  "onSale": "For sale: {count}"
+  "onSale": "For sale: {count}",
+  "active": "Selected",
+  "removeFilter": "Remove filter: {label}",
+  "noCars": "No cars in the catalog yet",
+  "noCarsHint": "Cars appear here as soon as the dealership adds them. Meanwhile you can sell or trade in your own.",
+  "reload": "Refresh the page"
 }

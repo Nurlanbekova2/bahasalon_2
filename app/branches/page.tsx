@@ -8,11 +8,11 @@ export const metadata = pageMetadata("branches");
 
 export default async function Page() {
   const [{ cars }, branches] = await Promise.all([getCars(), getBranches()]);
-  const dealers = branches.filter((branch) => branch.id).map((branch) => ({
+  const dealers = branches.map((branch) => ({
     "@type": "AutoDealer",
-    name: branch.name?.ru ?? branch.city,
+    name: branch.name.ru,
     telephone: branch.phone,
-    address: { "@type": "PostalAddress", addressCountry: "KG", addressLocality: branch.city, streetAddress: branch.address?.ru },
+    address: { "@type": "PostalAddress", addressCountry: "KG", addressLocality: branch.city, streetAddress: branch.address.ru },
   }));
   return (
     <>

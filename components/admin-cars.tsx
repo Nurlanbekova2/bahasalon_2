@@ -10,6 +10,7 @@ import { BODIES, type CarError, DRIVES, ENGINES, GEARBOXES, MAX_PHOTOS, VEHICLE_
 import type { AdminCar, AdminCarForm, Engine, Paged, VehicleStatus } from "@/lib/types";
 import { Empty, Heading, Pager } from "./admin-shell";
 import { Field, Select } from "./fields";
+import { ConfirmDelete } from "./modal";
 import { compressPhoto, PhotoPicker } from "./photo-picker";
 import { usePreferences } from "./preferences";
 
@@ -113,6 +114,7 @@ function CarForm({ car, branches, onDone }: { car: AdminCarForm | null; branches
   const [photos, setPhotos] = useState<Photo[]>(car?.photos ?? []);
   const [engine, setEngine] = useState<Engine>(car?.engineType ?? "PETROL");
   const [deletion, setDeletion] = useState<"asked" | "failed" | null>(null);
+  const [deleting, startDeleting] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
   const errorText = (...codes: CarError[]) => (error && codes.includes(error) ? c.errors[error] : undefined);
 
@@ -147,8 +149,7 @@ function CarForm({ car, branches, onDone }: { car: AdminCarForm | null; branches
   };
   const remove = () => {
     if (!car) return;
-    if (deletion !== "asked") return setDeletion("asked");
-    startTransition(async () => {
+    startDeleting(async () => {
       if (await deleteCar(car.id).catch(() => false)) onDone();
       else setDeletion("failed");
     });
@@ -254,17 +255,30 @@ function CarForm({ car, branches, onDone }: { car: AdminCarForm | null; branches
           {pending ? c.saving : c.save}
         </button>
         {car && (
-          <button type="button" disabled={pending} onClick={remove} className="btn btn-ghost text-danger disabled:opacity-70">
+          <button type="button" disabled={pending} onClick={() => setDeletion("asked")} className="btn btn-ghost text-danger disabled:opacity-70">
             <Trash2 size={18} aria-hidden />
-            {deletion === "asked" ? c.deleteSure : c.delete}
+            {c.delete}
           </button>
         )}
-        {(error || deletion === "failed") && (
+        {error && (
           <p role="alert" className="max-w-xl text-danger">
-            {deletion === "failed" ? c.deleteFailed : error && c.errors[error]}
+            {c.errors[error]}
           </p>
         )}
       </div>
+      {car && (
+        <ConfirmDelete
+          open={deletion !== null}
+          title={fill(c.deleteTitle, { car: `${car.brand} ${car.model} ${car.year}` })}
+          text={c.deleteText}
+          confirm={c.deleteConfirm}
+          cancel={c.cancel}
+          pending={deleting}
+          error={deletion === "failed" ? c.deleteFailed : null}
+          onConfirm={remove}
+          onClose={() => setDeletion(null)}
+        />
+      )}
     </form>
   );
 }

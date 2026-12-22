@@ -95,13 +95,13 @@ export function CarPhoto({ src, alt, sizes, preload, className = "" }: {
       </div>
     );
   }
-  // Оптимизируются только файлы из public: внешние фото и фото объявлений уже сжаты.
+  // Фото из базы уже сжаты при загрузке, оптимизатор их не трогает.
   return (
     <Image
       src={src}
       alt={alt}
       fill
-      unoptimized={!src.startsWith("/cars/")}
+      unoptimized
       sizes={sizes}
       preload={preload}
       className={`object-cover ${className}`}

@@ -41,7 +41,7 @@
     "toCar": "Back to the car",
     "errors": {
       "auth": "Log in to pay.",
-      "demo": "This is a sample car. Payment and WhatsApp work for cars added in the admin panel.",
+      "demo": "This car cannot be reserved on the site. Please call the branch.",
       "taken": "Another buyer is reserving this car. If they don't pay, it will be free again in 15 minutes.",
       "limit": "Too many attempts. Try again in an hour.",
       "unavailable": "Could not open the payment page. Try again in a few minutes.",

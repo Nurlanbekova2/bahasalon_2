@@ -6,7 +6,6 @@ export const MAX_PHOTOS = 6;
 export const MAX_PHOTO_BYTES = 650_000;
 export const MIN_YEAR = 1950;
 
-export const CITIES = ["Бишкек", "Ош", "Джалал-Абад"] as const;
 export const ENGINES: readonly Engine[] = ["PETROL", "HYBRID", "ELECTRIC", "DIESEL"];
 export const GEARBOXES: readonly Gearbox[] = ["AUTOMATIC", "ROBOT", "CVT", "MANUAL"];
 export const DRIVES: readonly Drive[] = ["FWD", "RWD", "AWD"];

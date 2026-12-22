@@ -13,7 +13,7 @@ import { getDb } from "@/lib/db";
 import { normalizePhone } from "@/lib/format";
 import { readImages } from "@/lib/images";
 import {
-  BODIES, type CarError, CITIES, DRIVES, ENGINES, GEARBOXES, MAX_PHOTOS, MIN_YEAR, VEHICLE_STATUSES,
+  BODIES, type CarError, DRIVES, ENGINES, GEARBOXES, MAX_PHOTOS, MIN_YEAR, VEHICLE_STATUSES,
 } from "@/lib/listing-rules";
 import { isLimited } from "@/lib/rate-limit";
 import { BRANCHES_TAG } from "@/lib/site";
@@ -198,7 +198,8 @@ export async function setLeadStage(id: string, stage: LeadStage): Promise<boolea
 export async function saveBranch(id: string | null, form: FormData): Promise<BranchError | null> {
   if (id !== null && !isUuid(id)) return "failed";
   const text = (key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
-  const city = CITIES.find((item) => item === text("city", 50));
+  // Город любой: новый сразу появится на сайте. Лишние пробелы убираем, чтобы «Ош» и «Ош » не стали двумя городами.
+  const city = text("city", 50).replace(/\s+/g, " ");
   const nameRu = text("nameRu", 150);
   const addressRu = text("addressRu", 300);
   if (!city || !nameRu || !addressRu) return "required";

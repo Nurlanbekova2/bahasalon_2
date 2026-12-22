@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowLeftRight, ArrowRight, Plus, UserRound } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, CarFront, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { brandsOf, catalogHref, isTaken } from "@/lib/catalog";
 import type { CarCard as Car } from "@/lib/types";
 import { brandImage } from "./brand-logo";
 import { CarCard } from "./car-card";
+import { EmptyState } from "./empty-state";
 import { useAccountName, usePageTitle, usePreferences } from "./preferences";
 import { QuickSearch } from "./quick-search";
 
@@ -56,7 +57,7 @@ function BrandMarquee({ brands, label }: { brands: string[]; label: string }) {
   );
 }
 
-export function Home({ cars }: { cars: Car[] }) {
+export function Home({ cars, cities }: { cars: Car[]; cities: string[] }) {
   const { t } = usePreferences();
   const signedIn = useAccountName() !== "";
   usePageTitle("home");
@@ -102,7 +103,7 @@ export function Home({ cars }: { cars: Car[] }) {
           </div>
         </div>
         <div className="wrap relative mt-5 pb-6">
-          <QuickSearch cars={cars} />
+          <QuickSearch cars={cars} cities={cities} />
           {brands.length > 0 && <BrandMarquee brands={brands.map(({ brand }) => brand)} label={t.home.brands} />}
         </div>
       </section>
@@ -124,7 +125,24 @@ export function Home({ cars }: { cars: Car[] }) {
             ))}
           </div>
         ) : (
-          <p className="mt-8 text-lg text-muted">{t.home.empty}</p>
+          <EmptyState
+            className="mt-8"
+            icon={CarFront}
+            title={t.catalog.noCars}
+            text={t.catalog.noCarsHint}
+            actions={
+              <>
+                <Link href={signedIn ? "/sell" : "/account"} className="btn btn-primary">
+                  <Plus size={18} aria-hidden />
+                  {t.home.sell}
+                </Link>
+                <Link href="/trade-in" className="btn btn-ghost">
+                  <ArrowLeftRight size={18} aria-hidden />
+                  {t.nav.tradeIn}
+                </Link>
+              </>
+            }
+          />
         )}
       </section>
 

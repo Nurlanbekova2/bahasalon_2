@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { PHOTO_CREDITS } from "@/lib/demo-cars";
 import { formatNumber } from "@/lib/format";
 import { Logo } from "./header";
 import { useAccountName, usePreferences } from "./preferences";
@@ -13,11 +12,11 @@ const MODEL_CREDIT = {
   url: "https://sketchfab.com/3d-models/toyota-land-cruiser-j200-2017-374e85a6e18743429f6d9c0e7bbffb3c",
 };
 
-/** showSamples: в каталоге примеры, нужны авторы их фото. Автора 3D-модели указываем всегда. */
-export function Footer({ showSamples }: { showSamples: boolean }) {
+/** Автора 3D-модели в шоуруме требует указать лицензия. */
+export function Footer() {
   const { t, lang, rate } = usePreferences();
   const name = useAccountName();
-  const credits = showSamples ? [MODEL_CREDIT, ...PHOTO_CREDITS] : [MODEL_CREDIT];
+  const credits = [MODEL_CREDIT];
   const links = [
     ["/catalog", t.nav.catalog],
     ["/credit", t.nav.credit],

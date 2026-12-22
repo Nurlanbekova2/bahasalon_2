@@ -1,15 +1,14 @@
 {
   "meta": {
-    "title": "Baha 777: car dealership in Bishkek, Osh and Jalal-Abad",
+    "title": "Baha 777: car dealership in Kyrgyzstan",
     "description": "Cars in stock and in transit, priced in US dollars and Kyrgyz som. Loans and instalments up to 60 months, trade-in, test drives."
   },
-  "lead": "Choose a car in stock or in transit in Bishkek, Osh and Jalal-Abad. Loans or instalments up to 60 months, and trade-in.",
+  "lead": "Choose a car in stock or in transit in Kyrgyzstan. Loans or instalments up to 60 months, and trade-in.",
   "browse": "Browse catalog",
   "sell": "Sell your car",
   "search": "Quick search",
   "featured": "On sale now",
   "all": "Full catalog",
-  "empty": "New cars will be in the catalog soon.",
   "guide": "How to buy a car",
   "steps": [
     {
@@ -49,10 +48,6 @@
   "titleB": "dream car",
   "facts": [
     {
-      "title": "3 cities",
-      "text": "Bishkek, Osh, Jalal-Abad"
-    },
-    {
       "title": "Up to 60 months",
       "text": "Loans and instalments"
     },
@@ -67,5 +62,11 @@
   ],
   "brands": "Makes on sale",
   "kicker": "Car dealership in Kyrgyzstan",
-  "register": "Sign up"
+  "register": "Sign up",
+  "cityCount": {
+    "one": "{count} city",
+    "few": "{count} cities",
+    "many": "{count} cities",
+    "other": "{count} cities"
+  }
 }

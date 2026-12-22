@@ -5,7 +5,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { submitListing } from "@/app/actions";
 import { fill } from "@/app/i18n";
 import { cityName } from "@/lib/catalog";
-import { CITIES, DRIVES, ENGINES, GEARBOXES, MAX_PHOTOS, type SellError } from "@/lib/listing-rules";
+import { DRIVES, ENGINES, GEARBOXES, MAX_PHOTOS, type SellError } from "@/lib/listing-rules";
 import type { SiteUser } from "@/lib/types";
 import { Field, Honeypot, Select } from "./fields";
 import { compressPhoto, PhotoPicker } from "./photo-picker";
@@ -15,7 +15,8 @@ type Photo = { blob: Blob; url: string };
 
 const GENERAL_ERRORS: readonly SellError[] = ["limit", "unavailable", "auth"];
 
-export function SellForm({ user }: { user: SiteUser }) {
+/** cities: города филиалов из базы; пока филиалов нет, город вписывают сами. */
+export function SellForm({ user, cities }: { user: SiteUser; cities: string[] }) {
   const { t } = usePreferences();
   const [pending, startTransition] = useTransition();
   const [loading, setLoading] = useState(false);
@@ -108,13 +109,19 @@ export function SellForm({ user }: { user: SiteUser }) {
           {input("year", "2018", true)}
           {input("mileage", "95000", true)}
           {input("price", "18500", true)}
-          <Select label={t.sell.city} name="city" error={errorText("city")} defaultValue={CITIES[0]}>
-            {CITIES.map((city) => (
-              <option key={city} value={city}>
-                {cityName(city, t)}
-              </option>
-            ))}
-          </Select>
+          {cities.length > 0 ? (
+            <Select label={t.sell.city} name="city" error={errorText("city")} defaultValue={cities[0]}>
+              {cities.map((city) => (
+                <option key={city} value={city}>
+                  {cityName(city, t)}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Field label={t.sell.city} error={errorText("city")}>
+              {(props) => <input {...props} name="city" maxLength={50} autoComplete="address-level2" required className="field" />}
+            </Field>
+          )}
           <Select label={t.filter.engine} name="engine" error={errorText("engine")} defaultValue={ENGINES[0]}>
             {ENGINES.map((engine) => (
               <option key={engine} value={engine}>

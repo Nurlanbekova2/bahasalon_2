@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { AdminSkeleton } from "@/components/skeletons";
 import { LoginForm } from "@/components/admin-login";
 import { AdminShell } from "@/components/admin-shell";
 import { getBadges } from "@/lib/admin";
@@ -20,7 +21,7 @@ async function Panel({ children }: { children: React.ReactNode }) {
 /** При переходах между разделами layout не выполняется заново, поэтому каждый раздел проверяет вход сам (AdminPage). */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <Suspense fallback={<div className="min-h-dvh" />}>
+    <Suspense fallback={<AdminSkeleton />}>
       <Panel>{children}</Panel>
     </Suspense>
   );

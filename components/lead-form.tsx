@@ -68,15 +68,17 @@ export function LeadForm({ type, branches, city, carId, context = "", submitLabe
           <input {...props} name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="0555 123 456" required className="field" />
         )}
       </Field>
-      <div className="sm:col-span-2">
-        <Select label={t.form.branch} name="branchId" defaultValue={branches.find((b) => b.city === city)?.id ?? undefined}>
-          {branches.map((branch) => (
-            <option key={branch.id ?? branch.city} value={branch.id ?? ""}>
-              {branch.name?.[lang] ?? cityName(branch.city, t)}
-            </option>
-          ))}
-        </Select>
-      </div>
+      {branches.length > 0 && (
+        <div className="sm:col-span-2">
+          <Select label={t.form.branch} name="branchId" defaultValue={branches.find((b) => b.city === city)?.id}>
+            {branches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {cityName(branch.city, t)}, {branch.name[lang]}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       <div className="sm:col-span-2">
         <Field label={t.form.comment} optional>
           {(props) => <textarea {...props} name="comment" rows={2} maxLength={1000} className="field" />}

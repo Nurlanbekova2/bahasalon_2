@@ -3,16 +3,25 @@
 import { ArrowLeftRight, CalendarCheck, CarFront, Gauge, HandCoins, MapPin, Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { brandsOf, catalogHref, type Condition, matches, NO_FILTERS } from "@/lib/catalog";
+import { fill } from "@/app/i18n";
+import { brandsOf, catalogHref, cityName, type Condition, matches, NO_FILTERS } from "@/lib/catalog";
 import type { CarCard } from "@/lib/types";
 import { Select } from "./fields";
 import { usePreferences } from "./preferences";
 import { NumberInput, PriceInputs } from "./price-range";
 
-const FACT_ICONS = [MapPin, HandCoins, ArrowLeftRight, CalendarCheck];
+const FACT_ICONS = [HandCoins, ArrowLeftRight, CalendarCheck];
 
-export function QuickSearch({ cars }: { cars: CarCard[] }) {
-  const { t } = usePreferences();
+/** cities: города филиалов из базы, без филиалов этот факт не показываем. */
+export function QuickSearch({ cars, cities }: { cars: CarCard[]; cities: string[] }) {
+  const { t, lang } = usePreferences();
+  const plural = new Intl.PluralRules(lang === "kg" ? "ky" : lang).select(cities.length) as keyof typeof t.home.cityCount;
+  const facts = [
+    ...(cities.length > 0
+      ? [{ icon: MapPin, title: fill(t.home.cityCount[plural] ?? t.home.cityCount.other, { count: cities.length }), text: cities.map((city) => cityName(city, t)).join(", ") }]
+      : []),
+    ...t.home.facts.map((fact, index) => ({ ...fact, icon: FACT_ICONS[index] })),
+  ];
   const [filters, setFilters] = useState(NO_FILTERS);
   const patch = (part: Partial<typeof filters>) => setFilters({ ...filters, ...part });
   const count = cars.filter((car) => matches(car, filters)).length;
@@ -84,9 +93,8 @@ export function QuickSearch({ cars }: { cars: CarCard[] }) {
           </div>
         </>
       )}
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-line p-4 sm:p-5 lg:grid-cols-4">
-        {t.home.facts.map((fact, index) => {
-          const Icon = FACT_ICONS[index];
+      <ul className={`grid grid-cols-2 gap-x-4 gap-y-5 border-t border-line p-4 sm:p-5 ${facts.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+        {facts.map(({ icon: Icon, ...fact }) => {
           return (
             <li key={fact.title} className="flex items-center gap-3">
               <Icon size={28} strokeWidth={1.5} aria-hidden className="shrink-0 text-accent" />

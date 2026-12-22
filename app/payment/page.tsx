@@ -1,5 +1,6 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { DocumentSkeleton } from "@/components/skeletons";
 import { PaymentResult } from "@/components/payment";
 import { getClientId } from "@/lib/auth";
 import { getBooking } from "@/lib/bookings";
@@ -23,7 +24,7 @@ async function Content({ searchParams }: PageProps<"/payment">) {
 
 export default function Page(props: PageProps<"/payment">) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<DocumentSkeleton />}>
       <Content {...props} />
     </Suspense>
   );

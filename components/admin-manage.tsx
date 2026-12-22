@@ -1,14 +1,15 @@
 "use client";
 
-import { ChevronDown, Phone, Plus } from "lucide-react";
-import { type FormEvent, useState, useTransition } from "react";
+import { CircleCheck, LoaderCircle, Pencil, Phone, Plus } from "lucide-react";
+import { type FormEvent, useEffect, useId, useState, useTransition } from "react";
 import { saveBranch, setLeadStage } from "@/app/admin/actions";
+import { fill } from "@/app/i18n";
 import { cityName } from "@/lib/catalog";
-import { CITIES } from "@/lib/listing-rules";
 import { type AdminBranch, type AdminLead, type BranchError, LEAD_STAGES, type LeadStage, type Paged } from "@/lib/types";
 import { type RequestCounts, RequestTabs } from "./admin-listings";
 import { Empty, Heading, Pager } from "./admin-shell";
 import { Field, Select } from "./fields";
+import { Modal } from "./modal";
 import { usePreferences } from "./preferences";
 
 function Lead({ lead }: { lead: AdminLead }) {
@@ -75,67 +76,81 @@ export function LeadList({ data, counts }: { data: Paged<AdminLead>; counts: Req
   );
 }
 
-type TextField = "nameRu" | "nameKy" | "addressRu" | "addressKy" | "phone" | "coordinates";
+type TextField = "city" | "nameRu" | "nameKy" | "addressRu" | "addressKy" | "phone" | "coordinates";
+const REQUIRED: readonly TextField[] = ["city", "phone", "nameRu", "addressRu"];
 
-function BranchForm({ branch, onSaved }: { branch?: AdminBranch; onSaved?: () => void }) {
+/** Форма филиала в модальном окне. cities: уже заведённые города, чтобы не писать их по-разному. */
+function BranchForm({ branch, cities, onDirty, onSaved }: {
+  branch?: AdminBranch;
+  cities: string[];
+  onDirty: () => void;
+  onSaved: () => void;
+}) {
   const { t } = usePreferences();
   const b = t.admin.branches;
   const [pending, startTransition] = useTransition();
-  const [result, setResult] = useState<BranchError | "saved" | null>(null);
+  const [error, setError] = useState<BranchError | null>(null);
+  const citiesId = useId();
   // onSubmit, а не action: иначе React очистит форму и после ошибки всё пришлось бы вводить заново.
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     startTransition(async () => {
-      setResult(null);
-      const error = await saveBranch(branch?.id ?? null, form).catch((): BranchError => "failed");
-      setResult(error ?? "saved");
-      if (!error) onSaved?.();
+      setError(null);
+      const problem = await saveBranch(branch?.id ?? null, form).catch((): BranchError => "failed");
+      if (problem) setError(problem);
+      else onSaved();
     });
   };
-  const input = (name: TextField, required = false) => (
-    <Field label={b[name]} optional={!required} hint={name === "coordinates" ? b.coordinatesHint : undefined}>
-      {(props) => (
-        <input
-          {...props}
-          name={name}
-          type={name === "phone" ? "tel" : "text"}
-          maxLength={name.startsWith("address") ? 300 : 150}
-          required={required}
-          defaultValue={branch?.[name] ?? ""}
-          className="field"
-        />
-      )}
-    </Field>
-  );
+  const input = (name: TextField) => {
+    const label = name === "city" ? t.filter.city : b[name];
+    const hint = name === "coordinates" ? b.coordinatesHint : name === "city" ? b.cityHint : undefined;
+    return (
+      <Field label={label} optional={!REQUIRED.includes(name)} hint={hint}>
+        {(props) => (
+          <input
+            {...props}
+            name={name}
+            type={name === "phone" ? "tel" : "text"}
+            maxLength={name === "city" ? 50 : name.startsWith("address") ? 300 : 150}
+            required={REQUIRED.includes(name)}
+            list={name === "city" ? citiesId : undefined}
+            autoComplete="off"
+            defaultValue={branch?.[name] ?? ""}
+            className="field"
+          />
+        )}
+      </Field>
+    );
+  };
   return (
-    <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-      <Select label={t.filter.city} name="city" defaultValue={branch?.city ?? CITIES[0]}>
-        {CITIES.map((city) => (
-          <option key={city} value={city}>
-            {cityName(city, t)}
-          </option>
+    <form onSubmit={submit} onInput={onDirty} className="grid gap-4 sm:grid-cols-2">
+      <datalist id={citiesId}>
+        {cities.map((city) => (
+          <option key={city} value={city} />
         ))}
-      </Select>
-      {input("phone", true)}
-      {input("nameRu", true)}
+      </datalist>
+      {input("city")}
+      {input("phone")}
+      {input("nameRu")}
       {input("nameKy")}
-      {input("addressRu", true)}
+      {input("addressRu")}
       {input("addressKy")}
       {input("coordinates")}
-      <label className="flex min-h-12 items-center gap-3 self-start sm:mt-6">
+      <label className="flex min-h-14 items-center gap-3 self-start">
         <input type="checkbox" name="isActive" defaultChecked={branch?.isActive ?? true} className="size-5 accent-primary" />
         {b.isActive}
       </label>
-      <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-        <button type="submit" disabled={pending} className="btn btn-primary disabled:opacity-70">
+      {error && (
+        <p role="alert" className="text-danger sm:col-span-2">
+          {b.errors[error]}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-3 sm:col-span-2">
+        <button type="submit" disabled={pending} className="btn btn-primary min-w-40 disabled:opacity-70">
+          {pending && <LoaderCircle size={18} aria-hidden className="animate-spin" />}
           {b.save}
         </button>
-        {result && (
-          <p role="alert" className={result === "saved" ? "text-ok" : "text-danger"}>
-            {result === "saved" ? b.saved : b.errors[result]}
-          </p>
-        )}
       </div>
     </form>
   );
@@ -144,42 +159,73 @@ function BranchForm({ branch, onSaved }: { branch?: AdminBranch; onSaved?: () =>
 export function BranchList({ branches }: { branches: AdminBranch[] }) {
   const { t } = usePreferences();
   const b = t.admin.branches;
-  const [adding, setAdding] = useState(false);
+  // undefined: окно закрыто, null: новый филиал.
+  const [editing, setEditing] = useState<AdminBranch | null | undefined>(undefined);
+  const [dirty, setDirty] = useState(false);
+  const [toast, setToast] = useState(false);
+  const cities = [...new Set(branches.map((branch) => branch.city))];
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(false), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const open = (branch: AdminBranch | null) => {
+    setDirty(false);
+    setEditing(branch);
+  };
+  const add = (
+    <button type="button" onClick={() => open(null)} className="btn btn-primary">
+      <Plus size={18} aria-hidden />
+      {b.add}
+    </button>
+  );
   return (
     <>
       <Heading>{t.admin.nav.branches}</Heading>
-      {branches.length === 0 && <p className="mt-6 max-w-2xl leading-relaxed text-muted">{b.hint}</p>}
-      <ul className="mt-6 grid gap-4">
+      <p className="mt-6 max-w-2xl leading-relaxed text-muted">{b.hint}</p>
+      <ul className="mt-6 grid gap-3 empty:hidden">
         {branches.map((branch) => (
-          <li key={branch.id}>
-            <details className="group rounded-xl bg-card">
-              <summary className="flex items-center gap-4 rounded-xl p-5 sm:px-6 [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0 flex-1 break-words">
-                  <strong className="font-semibold">{branch.nameRu}</strong>
-                  <span className="text-muted">
-                    , {cityName(branch.city, t)}, {branch.phone}
-                  </span>
-                  {!branch.isActive && <span className="ml-3 text-sm text-warn">{b.hidden}</span>}
-                </span>
-                <ChevronDown size={20} className="shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
-              </summary>
-              <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-                <BranchForm branch={branch} />
-              </div>
-            </details>
+          <li key={branch.id} className="flex flex-wrap items-center gap-4 rounded-xl bg-card p-5 sm:px-6">
+            <span className="min-w-0 flex-1 break-words">
+              <strong className="font-semibold">{branch.nameRu}</strong>
+              <span className="text-muted">
+                , {cityName(branch.city, t)}, {branch.phone}
+              </span>
+              {!branch.isActive && <span className="ml-3 text-sm text-warn">{b.hidden}</span>}
+            </span>
+            <button type="button" onClick={() => open(branch)} className="btn btn-ghost">
+              <Pencil size={16} aria-hidden />
+              {b.edit}
+            </button>
           </li>
         ))}
       </ul>
-      {adding ? (
-        <section className="mt-4 rounded-xl bg-card p-5 sm:p-6">
-          <h2 className="mb-4 font-display text-lg font-bold">{b.add}</h2>
-          <BranchForm onSaved={() => setAdding(false)} />
-        </section>
-      ) : (
-        <button type="button" onClick={() => setAdding(true)} className="btn btn-primary mt-4">
-          <Plus size={18} aria-hidden />
-          {b.add}
-        </button>
+      <div className="mt-4">{add}</div>
+
+      <Modal
+        open={editing !== undefined}
+        title={editing ? fill(b.editTitle, { name: editing.nameRu }) : b.add}
+        dirty={dirty}
+        onClose={() => setEditing(undefined)}
+      >
+        <BranchForm
+          key={editing?.id ?? "new"}
+          branch={editing ?? undefined}
+          cities={cities}
+          onDirty={() => setDirty(true)}
+          onSaved={() => {
+            setEditing(undefined);
+            setToast(true);
+          }}
+        />
+      </Modal>
+      {toast && (
+        <p role="status" className="animate-appear fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-fg px-4 py-3 font-medium text-bg shadow-lg">
+          <CircleCheck size={18} aria-hidden />
+          {b.saved}
+        </p>
       )}
     </>
   );

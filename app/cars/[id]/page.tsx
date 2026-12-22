@@ -39,7 +39,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${carName(car)}, $${finalPrice(car)}: Баха 777`,
     description: `${carName(car)}, ${car.city}. Характеристики, фото и расчёт кредита.`,
-    robots: car.isDemo ? { index: false } : undefined,
   };
 }
 
@@ -48,7 +47,7 @@ async function CarContent({ params }: Pick<Props, "params">) {
   if (!car) notFound();
   return (
     <>
-      {!car.isDemo && <JsonLd data={structuredData(car)} />}
+      <JsonLd data={structuredData(car)} />
       <CarPage key={car.id} car={car} branches={branches} />
     </>
   );

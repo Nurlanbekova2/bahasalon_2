@@ -129,7 +129,27 @@
   transition:
     background-color 160ms,
     border-color 160ms,
-    color 160ms;
+    color 160ms,
+    transform 120ms ease-out;
+
+  /* Короткое нажатие: кнопка чуть проседает и сразу возвращается. */
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* Необратимое действие: красная кнопка без игривой анимации. */
+@utility btn-danger {
+  background: #b4141d;
+  color: #ffffff;
+
+  &:hover {
+    background: #96101a;
+  }
+
+  &:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 @utility btn-primary {
@@ -153,7 +173,7 @@
 
 @utility field {
   width: 100%;
-  min-height: 3rem;
+  min-height: 3.5rem;
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   background: var(--bg);
@@ -170,6 +190,98 @@
 
   &[aria-invalid="true"] {
     border-color: var(--danger);
+  }
+
+  /* Своя кнопка «глаз» у пароля: встроенную в Edge прячем, чтобы не было двух. */
+  &::-ms-reveal,
+  &::-ms-clear {
+    display: none;
+  }
+}
+
+/*
+ * Плавающая подпись (components/fields.tsx). В пустом поле она стоит внутри по центру,
+ * при фокусе, вводе или автозаполнении уменьшается и уходит вверх, но остаётся видимой.
+ */
+.float-field {
+  position: relative;
+}
+.float-field .field {
+  padding-top: 1.375rem;
+  padding-bottom: 0.375rem;
+}
+.float-field textarea.field {
+  padding-top: 1.75rem;
+}
+/* Пример значения («0555 123 456») не спорит с подписью: виден только в фокусе. */
+.float-field .field::placeholder {
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.float-field .field:focus::placeholder {
+  opacity: 1;
+}
+.float-label {
+  position: absolute;
+  top: 0;
+  left: 0.875rem;
+  max-width: calc(100% - 3.5rem);
+  overflow: hidden;
+  color: var(--muted);
+  line-height: 1.5rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transform: translateY(1rem);
+  transform-origin: left top;
+  transition:
+    transform 160ms ease-out,
+    color 160ms ease-out;
+}
+.float-field:focus-within .float-label,
+.float-field:has(input:not(:placeholder-shown), textarea:not(:placeholder-shown), select) .float-label {
+  max-width: calc((100% - 3.5rem) / 0.75);
+  transform: translateY(0.375rem) scale(0.75);
+}
+/* Отдельным правилом: браузер без :autofill не должен отбросить правило выше. */
+.float-field:has(input:autofill) .float-label {
+  max-width: calc((100% - 3.5rem) / 0.75);
+  transform: translateY(0.375rem) scale(0.75);
+}
+.float-field:focus-within .float-label {
+  color: var(--fg);
+}
+.float-field:has([aria-invalid="true"]) .float-label {
+  color: var(--danger);
+}
+
+/* Модальное окно (components/modal.tsx): появляется из лёгкого уменьшения. */
+dialog.modal[open] {
+  animation: modal-in 200ms ease-out;
+}
+dialog.modal[open]::backdrop {
+  animation: fade-in 200ms ease-out;
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Пустые состояния и подсказки появляются мягко, без сдвига соседей. */
+@utility animate-appear {
+  animation: appear 220ms ease-out both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
   }
 }
 

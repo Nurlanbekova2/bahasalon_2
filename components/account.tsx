@@ -9,7 +9,7 @@ import { LISTING_PRICE_KGS } from "@/lib/catalog";
 import { formatDay } from "@/lib/format";
 import { formatNumber } from "@/lib/format";
 import { type AccountError, MIN_PASSWORD, type MyListing, type Receipt, type SiteUser } from "@/lib/types";
-import { Field, Honeypot, PasswordInput } from "./fields";
+import { Field, Honeypot, PasswordChecklist, PasswordInput } from "./fields";
 import { PaymentButton } from "./payment";
 import { receiptNumber } from "./receipt";
 import { accountChanged, usePageTitle, usePreferences } from "./preferences";
@@ -35,6 +35,8 @@ export function AuthForm({ next, googleFailed = false }: { next: string; googleF
   const [mode, setMode] = useState<"register" | "login">("register");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  // null: пароль ещё не начинали вводить.
+  const [password, setPassword] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [error, action, pending] = useActionState(async (previous: AccountError | null, form: FormData) => {
     setHidden(false);
@@ -64,6 +66,8 @@ export function AuthForm({ next, googleFailed = false }: { next: string; googleF
             ]}
             onChange={(next) => {
               setMode(next);
+              // Поле пароля пересоздаётся пустым.
+              setPassword(null);
               // Ошибка относится к прежней форме
               setHidden(true);
             }}
@@ -96,14 +100,24 @@ export function AuthForm({ next, googleFailed = false }: { next: string; googleF
               />
             )}
           </Field>
-          <Field
-            key={mode}
-            label={t.account.password}
-            error={fieldError("password")}
-            hint={isNew ? fill(t.account.passwordHint, { min: MIN_PASSWORD }) : undefined}
-          >
-            {(props) => <PasswordInput {...props} name="password" autoComplete={isNew ? "new-password" : "current-password"} maxLength={200} />}
+          <Field key={mode} label={t.account.password} error={fieldError("password")}>
+            {(props) => (
+              <PasswordInput
+                {...props}
+                name="password"
+                autoComplete={isNew ? "new-password" : "current-password"}
+                maxLength={200}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            )}
           </Field>
+          {/* Появляется с первого символа и больше не прячется, даже если пароль стереть. */}
+          {isNew && password !== null && (
+            <PasswordChecklist
+              title={t.account.passwordRules}
+              rules={[{ label: fill(t.account.passwordHint, { min: MIN_PASSWORD }), ok: password.length >= MIN_PASSWORD }]}
+            />
+          )}
           {shown && !FIELD_ERRORS.includes(shown) && (
             <p role="alert" className="text-danger">
               {text(shown)}

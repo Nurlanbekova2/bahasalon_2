@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DocumentSkeleton } from "@/components/skeletons";
 import { ReceiptView } from "@/components/receipt";
 import { isUuid } from "@/lib/cars";
 import { getReceipt } from "@/lib/receipts";
@@ -19,7 +20,7 @@ async function Content({ params }: PageProps<"/receipt/[id]">) {
 
 export default function Page(props: PageProps<"/receipt/[id]">) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<DocumentSkeleton />}>
       <Content {...props} />
     </Suspense>
   );

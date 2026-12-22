@@ -2,7 +2,6 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma, VehicleMediaType } from "@/generated/prisma/client";
 import { getDb } from "./db";
-import { DEMO_CARS } from "./demo-cars";
 import type { CarCard, CarDetails, CarList, Lang, PublicStatus, VehicleStatus } from "./types";
 
 /** Сбрасывается, когда администратор меняет статус объявления. */
@@ -11,7 +10,6 @@ export const CARS_TAG = "cars";
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const isUuid = (value: string) => UUID.test(value);
 
-const demoAllowed = process.env.NODE_ENV !== "production" || process.env.DEMO_CATALOG === "1";
 export const photoUrl = (id: string) => `/listing-photos/${id}`;
 export const carPhotoUrl = (id: string) => `/car-photos/${id}`;
 export const CAR_PHOTO_TYPES = ["PHOTO_EXTERIOR", "PHOTO_INTERIOR"] satisfies VehicleMediaType[];
@@ -131,15 +129,13 @@ export async function getCars(): Promise<CarList> {
   cacheTag(CARS_TAG);
 
   const loadStock = async (): Promise<CarList> => {
-    const db = getDb();
-    const rows = await db.vehicle.findMany({
+    const rows = await getDb().vehicle.findMany({
       where: { status: { not: "SOLD" } },
       orderBy: [{ isHotDeal: "desc" }, { createdAt: "desc" }],
       take: 200,
       select: vehicleSelect,
     });
-    const isDemo = demoAllowed && rows.length === 0 && (await db.vehicle.count()) === 0;
-    return { cars: isDemo ? DEMO_CARS : rows.map(fromVehicle), isDemo, failed: false };
+    return { cars: rows.map(fromVehicle), failed: false };
   };
   const loadListings = async () => {
     const rows = await getDb().privateListing.findMany({
@@ -154,7 +150,7 @@ export async function getCars(): Promise<CarList> {
   const [stock, listings] = await Promise.all([
     loadStock().catch((error): CarList => {
       console.error("Склад недоступен:", error);
-      return { cars: [], isDemo: false, failed: true };
+      return { cars: [], failed: true };
     }),
     loadListings().catch((error) => {
       console.warn("Объявления недоступны. Применена ли миграция 2_private_listings?", error.code ?? error);
@@ -179,14 +175,7 @@ export async function getCar(id: string): Promise<CarDetails | null> {
   cacheLife("minutes");
   cacheTag(CARS_TAG);
 
-  if (!isUuid(id)) {
-    const demo = DEMO_CARS.find((car) => car.id === id);
-    if (!demo || !(await getCars()).isDemo) return null;
-    return {
-      ...demo, images: demo.image ? [demo.image] : [], generation: null, body: null, color: null,
-      options: null, description: null, sellerName: null, phone: null, whatsapp: null, isDemo: true,
-    };
-  }
+  if (!isUuid(id)) return null;
 
   const db = getDb();
   const vehicle = await db.vehicle.findFirst({
@@ -205,7 +194,6 @@ export async function getCar(id: string): Promise<CarDetails | null> {
       sellerName: null,
       phone: vehicle.branch.phone,
       whatsapp: vehicle.whatsapp ?? vehicle.branch.phone,
-      isDemo: false,
     };
   }
 
@@ -225,6 +213,5 @@ export async function getCar(id: string): Promise<CarDetails | null> {
     sellerName: listing.sellerName,
     phone: listing.phone,
     whatsapp: listing.whatsapp ?? listing.phone,
-    isDemo: false,
   };
 }

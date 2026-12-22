@@ -56,7 +56,6 @@ export type CarDetails = CarCard & {
   /** Телефон продавца или филиала */
   phone: string | null;
   whatsapp: string | null;
-  isDemo: boolean;
 };
 
 /** Покупатель или продавец, вошедший на сайт. */
@@ -91,16 +90,14 @@ export type Receipt = {
   refund: boolean;
 };
 
+/** Филиал из таблицы branches. location: null, если в админ-панели не указали координаты. */
 export type BranchDto = {
-  /** null: филиал ещё не заведён в базе */
-  id: string | null;
+  id: string;
   city: string;
-  /** null: показываем название города */
-  name: Localized | null;
-  address: Localized | null;
-  phone: string | null;
-  /** exact: координаты филиала, иначе центр города */
-  location: { lat: number; lng: number; exact: boolean } | null;
+  name: Localized;
+  address: Localized;
+  phone: string;
+  location: { lat: number; lng: number } | null;
 };
 
 export type RateDto = { value: number; source: "salon" | "nbkr" } | null;
@@ -109,7 +106,6 @@ export type CarList = {
   cars: CarCard[];
   /** Склад не загрузился */
   failed: boolean;
-  isDemo: boolean;
 };
 
 export const LEAD_TYPES = ["BUY_REQUEST", "TEST_DRIVE", "CREDIT_APPLY", "TRADE_IN"] as const;

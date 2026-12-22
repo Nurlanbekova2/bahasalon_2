@@ -109,7 +109,7 @@
     }
   },
   "branches": {
-    "hint": "While there are no branches, requests from the site are not saved. After the first branch the site shows only the ones added here.",
+    "hint": "Every branch marked “Show on the site” appears right away in Branches, in the city filter and in the sell form. While there are no branches, requests from the site are not saved.",
     "add": "Add a branch",
     "nameRu": "Name in Russian",
     "nameKy": "Name in Kyrgyz",
@@ -127,13 +127,16 @@
       "phone": "Check the phone number.",
       "coordinates": "The coordinates are not valid.",
       "failed": "Not saved. Please try again."
-    }
+    },
+    "cityHint": "For example, Bishkek. A new city appears on the site right away.",
+    "editTitle": "Branch: {name}",
+    "edit": "Edit"
   },
   "cars": {
     "add": "Add a car",
     "edit": "Edit the car",
     "back": "Back to the list",
-    "empty": "No cars yet. The site shows samples, which disappear after the first car is added.",
+    "empty": "No cars yet. Add the first one and it will appear in the catalog on the site right away.",
     "noBranches": "Add a branch first: every car belongs to one.",
     "toBranches": "Go to branches",
     "notFound": "Car not found",
@@ -161,7 +164,6 @@
     "save": "Save",
     "saving": "Saving",
     "delete": "Delete",
-    "deleteSure": "Really delete?",
     "deleteFailed": "Not deleted. If the car has requests, set its status to Sold and it will leave the site.",
     "errors": {
       "branch": "Choose a branch.",
@@ -180,7 +182,11 @@
       "photos": "Add at least one photo.",
       "photoFormat": "The file could not be opened. Choose a JPG, PNG or WebP photo.",
       "failed": "Not saved. Please try again."
-    }
+    },
+    "deleteTitle": "Delete {car}?",
+    "deleteText": "The car and its photos will disappear from the catalog and the admin panel. This cannot be undone.",
+    "deleteConfirm": "Delete forever",
+    "cancel": "Cancel"
   },
   "payment": {
     "published": "Listing fee paid, live on the site",

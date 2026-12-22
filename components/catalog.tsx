@@ -1,15 +1,18 @@
 "use client";
 
-import { Heart, RotateCcw, SearchX, SlidersHorizontal } from "lucide-react";
+import { CarFront, CloudOff, Heart, RotateCcw, SearchX, SlidersHorizontal, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { fill } from "@/app/i18n";
-import { brandsOf, catalogHref, type Filters, isFiltered, matches, NO_FILTERS, parseFilters, parseSort, type Sort, sortCars } from "@/lib/catalog";
+import { type Dict, fill } from "@/app/i18n";
+import {
+  brandsOf, catalogHref, cityName, type Filters, isFiltered, matches, NO_FILTERS, parseFilters, parseSort, type Sort, sortCars,
+} from "@/lib/catalog";
 import type { BranchDto, CarList } from "@/lib/types";
 import { CarCard } from "./car-card";
 import { CatalogFilters } from "./catalog-filters";
+import { EmptyState } from "./empty-state";
 import { useFavorites, usePageTitle, usePreferences } from "./preferences";
 
 const PAGE = 12;
@@ -19,6 +22,23 @@ const SORTS = [
   { value: "-price", label: "-price" },
 ] as const;
 type Props = { list: CarList; branches: BranchDto[] };
+
+/** Выбранные фильтры подписями для пустого результата. clear: что сбросить, чтобы убрать этот фильтр. */
+function activeFilters(f: Filters, t: Dict, money: (usd: number) => string): { label: string; clear: Partial<Filters> }[] {
+  const range = (from: number, to: number, show: (value: number) => string) =>
+    [from && `${t.filter.from} ${show(from)}`, to && `${t.filter.to} ${show(to)}`].filter(Boolean).join(" ");
+  return [
+    ...(f.city ? [{ label: cityName(f.city, t), clear: { city: "" } }] : []),
+    ...f.brand.map((brand) => ({ label: brand, clear: { brand: f.brand.filter((item) => item !== brand), model: "" } })),
+    ...(f.model ? [{ label: f.model, clear: { model: "" } }] : []),
+    ...f.status.map((status) => ({ label: t.status[status], clear: { status: f.status.filter((item) => item !== status) } })),
+    ...f.engine.map((engine) => ({ label: t.engine[engine], clear: { engine: f.engine.filter((item) => item !== engine) } })),
+    ...(f.condition ? [{ label: f.condition === "new" ? t.filter.isNew : t.filter.used, clear: { condition: "" as const } }] : []),
+    ...(f.hot ? [{ label: t.filter.special, clear: { hot: false } }] : []),
+    ...(f.yearFrom || f.yearTo ? [{ label: `${t.filter.year} ${range(f.yearFrom, f.yearTo, String)}`, clear: { yearFrom: 0, yearTo: 0 } }] : []),
+    ...(f.priceFrom || f.priceTo ? [{ label: `${t.filter.price} ${range(f.priceFrom, f.priceTo, money)}`, clear: { priceFrom: 0, priceTo: 0 } }] : []),
+  ];
+}
 
 /**
  * Фильтры читаются из адреса. Адрес обновляется с небольшой задержкой, поэтому выбранное
@@ -50,7 +70,7 @@ export function CatalogView({ list, branches, filters = NO_FILTERS, sort = "", s
   savedOnly?: boolean;
   onHref?: (href: string) => void;
 }) {
-  const { t } = usePreferences();
+  const { t, money } = usePreferences();
   const { ids } = useFavorites();
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState(false);
@@ -70,22 +90,45 @@ export function CatalogView({ list, branches, filters = NO_FILTERS, sort = "", s
     </button>
   );
   const nothingSaved = savedOnly && cars.length === 0;
-  const [emptyTitle, emptyHint] = nothingSaved
-    ? [t.catalog.savedEmpty, t.catalog.savedHint]
-    : list.failed
-      ? [t.catalog.error, t.catalog.errorHint]
-      : filtered
-        ? [t.catalog.empty, t.catalog.emptyHint]
-        : [t.home.empty, null];
-  const EmptyIcon = nothingSaved ? Heart : SearchX;
+  const chips = activeFilters(filters, t, money);
 
-  const empty = (
-    <div role="status" className="flex flex-col items-center rounded-xl bg-card px-6 py-16 text-center">
-      <EmptyIcon size={36} strokeWidth={1.5} aria-hidden className="text-muted" />
-      <h2 className="mt-4 text-xl font-semibold">{emptyTitle}</h2>
-      {emptyHint && <p className="mt-2 max-w-md text-muted">{emptyHint}</p>}
-      {filtered && !nothingSaved && <div className="mt-6">{reset}</div>}
-    </div>
+  const empty = nothingSaved ? (
+    <EmptyState icon={Heart} title={t.catalog.savedEmpty} text={t.catalog.savedHint} actions={
+      <Link href="/catalog" className="btn btn-primary">{t.catalog.showAll}</Link>
+    } />
+  ) : list.failed ? (
+    <EmptyState icon={CloudOff} title={t.catalog.error} text={t.catalog.errorHint} actions={
+      <button type="button" onClick={() => window.location.reload()} className="btn btn-primary">
+        <RotateCcw size={18} aria-hidden />
+        {t.catalog.reload}
+      </button>
+    } />
+  ) : filtered ? (
+    <EmptyState icon={SearchX} title={t.catalog.empty} text={t.catalog.emptyHint} actions={reset}>
+      <p className="mt-5 text-sm text-muted">{t.catalog.active}:</p>
+      <ul className="mt-2 flex max-w-xl flex-wrap justify-center gap-2">
+        {chips.map((chip) => (
+          <li key={chip.label}>
+            <button
+              type="button"
+              onClick={() => apply({ ...filters, ...chip.clear })}
+              aria-label={fill(t.catalog.removeFilter, { label: chip.label })}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-raised px-3.5 text-sm font-medium transition-colors hover:border-muted"
+            >
+              {chip.label}
+              <X size={15} aria-hidden className="text-muted" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </EmptyState>
+  ) : (
+    <EmptyState icon={CarFront} title={t.catalog.noCars} text={t.catalog.noCarsHint} actions={
+      <>
+        <Link href="/sell" className="btn btn-primary">{t.home.sell}</Link>
+        <Link href="/trade-in" className="btn btn-ghost">{t.nav.tradeIn}</Link>
+      </>
+    } />
   );
   const brands = brandsOf(cars);
   const toggleBrand = (brand: string) =>
@@ -113,7 +156,7 @@ export function CatalogView({ list, branches, filters = NO_FILTERS, sort = "", s
                 className="group w-36 text-left"
               >
                 <span className="relative block aspect-[16/10] overflow-hidden rounded-lg border border-line bg-card transition-colors group-hover:border-muted group-aria-pressed:border-2 group-aria-pressed:border-primary">
-                  {image && <Image src={image} alt="" fill unoptimized={!image.startsWith("/cars/")} sizes="144px" className="object-cover" />}
+                  {image && <Image src={image} alt="" fill unoptimized sizes="144px" className="object-cover" />}
                 </span>
                 <span className="mt-2 block font-semibold uppercase group-aria-pressed:text-accent">{brand}</span>
                 <span className="block text-sm text-muted">{fill(t.catalog.onSale, { count })}</span>

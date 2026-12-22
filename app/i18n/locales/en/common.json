@@ -22,7 +22,8 @@
     "language": "Language",
     "currency": "Currency",
     "skip": "Skip to content",
-    "sections": "Sections"
+    "sections": "Sections",
+    "discard": "Close the window? Unsaved changes will be lost."
   },
   "format": {
     "som": "som",
@@ -161,7 +162,7 @@
     }
   },
   "footer": {
-    "about": "Car dealership in Bishkek, Osh and Jalal-Abad",
+    "about": "Car dealership in Kyrgyzstan",
     "rateSalon": "Dealership rate",
     "rateNbkr": "National Bank rate",
     "credits": "Photo credits"
