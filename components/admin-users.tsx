@@ -25,8 +25,8 @@ function User({ user }: { user: AdminUser }) {
           {!user.isActive && <span className="ml-3 text-sm font-medium text-danger">{t.admin.users.blocked}</span>}
         </p>
         <p className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-          <a href={`tel:${user.phone}`} className="text-fg underline underline-offset-4">
-            {user.phone}
+          <a href={user.phone ? `tel:${user.phone}` : `mailto:${user.email}`} className="break-all text-fg underline underline-offset-4">
+            {user.phone ?? user.email}
           </a>
           <span className="tabular-nums">
             {t.admin.users.registered}: {user.at}

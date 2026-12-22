@@ -11,7 +11,7 @@ async function Content() {
   // Срок сессии сверяется с текущим временем, заранее это посчитать нельзя.
   await io();
   const user = await getUser();
-  return user ? <SellForm user={user} /> : <AuthForm toSell />;
+  return user ? <SellForm user={user} /> : <AuthForm next="/sell" />;
 }
 
 export default function Page() {

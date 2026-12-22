@@ -3,7 +3,7 @@
 import { LoaderCircle, Send } from "lucide-react";
 import { startTransition, useActionState, useEffect, useEffectEvent, useState } from "react";
 import { login, type LoginState } from "@/app/admin/actions";
-import { Field } from "./fields";
+import { Field, PasswordInput } from "./fields";
 import { Logo } from "./header";
 import { usePageTitle, usePreferences } from "./preferences";
 
@@ -97,7 +97,7 @@ export function LoginForm() {
               )}
             </Field>
             <Field label={t.admin.password}>
-              {(props) => <input {...props} name="password" type="password" autoComplete="current-password" required className="field" />}
+              {(props) => <PasswordInput {...props} name="password" autoComplete="current-password" required />}
             </Field>
           </>
         ) : (

@@ -166,10 +166,10 @@ export async function setUserActive(id: string, isActive: boolean): Promise<bool
   return change(async (tx) => {
     const { count } = await tx.user.updateMany({ where: { id, role: "CLIENT", isActive: !isActive }, data: { isActive } });
     if (count === 0) return null;
-    const user = await tx.user.findUniqueOrThrow({ where: { id }, select: { fullName: true, phone: true } });
+    const user = await tx.user.findUniqueOrThrow({ where: { id }, select: { fullName: true, phone: true, email: true } });
     return {
       action: isActive ? "UNBLOCK_USER" : "BLOCK_USER", entityType: "users", entityId: id,
-      title: `${user.fullName}, ${user.phone}`,
+      title: `${user.fullName}, ${user.phone ?? user.email}`,
     };
   });
 }
@@ -179,7 +179,7 @@ export async function setLeadStage(id: string, stage: LeadStage): Promise<boolea
   return change(async (tx) => {
     const lead = await tx.lead.findUnique({
       where: { id },
-      select: { stage: true, takenAt: true, client: { select: { fullName: true, phone: true } } },
+      select: { stage: true, takenAt: true, client: { select: { fullName: true, phone: true, email: true } } },
     });
     if (!lead || lead.stage === stage) return null;
     const { count } = await tx.lead.updateMany({
@@ -189,7 +189,7 @@ export async function setLeadStage(id: string, stage: LeadStage): Promise<boolea
     if (count === 0) return null;
     return {
       action: "SET_LEAD_STAGE", entityType: "leads", entityId: id,
-      title: `${lead.client.fullName}, ${lead.client.phone}`, from: lead.stage, to: stage,
+      title: `${lead.client.fullName}, ${lead.client.phone ?? lead.client.email}`, from: lead.stage, to: stage,
     };
   });
 }
@@ -265,6 +265,9 @@ export async function saveCar(id: string | null, form: FormData): Promise<CarErr
   const depositAmountUsd = number("depositAmountUsd");
   if (!(depositAmountUsd >= 0 && depositAmountUsd <= priceUsd)) return "depositAmountUsd";
 
+  const whatsapp = normalizePhone(text("whatsapp", 30));
+  if (text("whatsapp", 30) && !whatsapp) return "whatsapp";
+
   const order = form.getAll("order").map(String);
   const files = form.getAll("photos").filter((file): file is File => file instanceof File && file.size > 0);
   if (order.length === 0) return "photos";
@@ -277,7 +280,7 @@ export async function saveCar(id: string | null, form: FormData): Promise<CarErr
   const options = text("options", 3000).split("\n").map((line) => line.trim()).filter(Boolean);
   const data = {
     branchId, brand, model, year, bodyType, engineType, engineVolume, transmission, driveType, mileageKm, status,
-    colorRu, colorKy: colorRu, trimName: text("trimName", 100), vin, priceUsd, discountUsd, depositAmountUsd,
+    colorRu, colorKy: colorRu, trimName: text("trimName", 100), vin, priceUsd, discountUsd, depositAmountUsd, whatsapp,
     isHotDeal: form.has("isHotDeal"), specsJson: { ru: options },
   };
   let problem: CarError = "failed";

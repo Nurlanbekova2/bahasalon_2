@@ -30,12 +30,57 @@
   "testDriveTitle": "Book a test drive",
   "testDriveText": "A manager will agree a time, at the branch or at your address.",
   "flow": [
-    "Send a request. A manager checks that the car is available.",
-    "Get a QR code and pay the {deposit} deposit. You have 15 minutes to pay.",
-    "Once paid, the car is held for you for 48 hours."
+    "Press “Pay”. The Finik page with a QR code will open.",
+    "Scan the code in your banking app and pay {deposit}. We hold the car for you for 15 minutes.",
+    "Once paid, the reservation lasts 48 hours and a manager will contact you."
   ],
-  "methods": "Payment methods: MBank, Elcart, O!Dengi, MegaPay, Bakai24, Visa, Mastercard.",
+  "methods": "Payments are processed by Finik.",
+  "pay": {
+    "button": "Pay {price}",
+    "loading": "Creating payment",
+    "toCar": "Back to the car",
+    "errors": {
+      "auth": "Log in to pay.",
+      "demo": "This is a sample car. Payment and WhatsApp work for cars added in the admin panel.",
+      "taken": "Another buyer is reserving this car. If they don't pay, it will be free again in 15 minutes.",
+      "limit": "Too many attempts. Try again in an hour.",
+      "unavailable": "Could not open the payment page. Try again in a few minutes.",
+      "own": "This is your own listing, there is no need to reserve it.",
+      "paid": "The listing fee is already paid, the listing is in the catalog."
+    },
+    "states": {
+      "paid": {
+        "title": "Reservation paid",
+        "text": "{car} is held for you for 48 hours. A manager will contact you soon."
+      },
+      "waiting": {
+        "title": "Waiting for payment confirmation",
+        "text": "{car}: this page will update itself as soon as Finik confirms the payment."
+      },
+      "refund": {
+        "title": "This car has been taken",
+        "text": "{car}: we received your payment, but the reservation was not made. A manager will contact you and refund the money."
+      },
+      "expired": {
+        "title": "Reservation is not active",
+        "text": "{car}: the payment did not arrive in time or the reservation has ended. Try reserving again."
+      },
+      "notFound": {
+        "title": "Reservation not found",
+        "text": "Log in to the account you used to reserve the car."
+      }
+    },
+    "depositPaid": {
+      "title": "Reservation paid",
+      "text": "{car} is marked as reserved for you for 48 hours. Contact the seller to arrange a viewing."
+    }
+  },
   "calcTitle": "Payments for this car",
   "apply": "Apply for financing",
-  "privateNote": "This car is listed by a private seller. Inspect it and check the documents before you pay."
+  "privateNote": "This car is listed by a private seller. Inspect it and check the documents before you pay.",
+  "privateFlow": [
+    "Press “Pay”. The Finik page with a QR code will open.",
+    "Scan the code in your banking app and pay {deposit}. We hold the listing for you for 15 minutes.",
+    "Once paid, the listing is marked as reserved for 48 hours. Arrange a viewing with the seller."
+  ]
 }

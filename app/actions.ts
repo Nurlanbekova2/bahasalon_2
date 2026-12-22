@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getUser } from "@/lib/auth";
+import { getClientId } from "@/lib/auth";
 import { isUuid } from "@/lib/cars";
 import { getDb } from "@/lib/db";
 import { normalizePhone } from "@/lib/format";
@@ -94,16 +94,18 @@ export async function submitLead(form: FormData): Promise<LeadResult> {
   }
 }
 
-/** Подать объявление может только вошедший пользователь. Новое объявление всегда получает статус pending, в каталог оно попадёт после одобрения. */
+/** Подать объявление может только вошедший пользователь. Новое объявление получает статус pending, в каталог оно попадёт после одобрения и оплаты размещения. */
 export async function submitListing(form: FormData): Promise<{ ok: true } | { ok: false; error: SellError }> {
   if (text(form, "website", 100)) return { ok: true };
   const fail = (error: SellError) => ({ ok: false as const, error });
+  let sellerId: string | null;
   try {
-    if (!(await getUser())) return fail("auth");
+    sellerId = await getClientId();
   } catch (error) {
     console.error("Вход не проверен:", error);
     return fail("unavailable");
   }
+  if (!sellerId) return fail("auth");
 
   const brand = text(form, "brand", 50);
   if (!brand) return fail("brand");
@@ -131,13 +133,16 @@ export async function submitListing(form: FormData): Promise<{ ok: true } | { ok
   if (sellerName.length < 2) return fail("name");
   const phone = normalizePhone(text(form, "phone", 30));
   if (!phone) return fail("phone");
+  const whatsapp = normalizePhone(text(form, "whatsapp", 30));
+  if (!whatsapp) return fail("whatsapp");
 
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
   if (isLimited(`listing:${ip}`, 5, HOUR_MS)) return fail("limit");
   try {
     await getDb().privateListing.create({
       data: {
-        brand, model, year, mileageKm, engineType, priceUsd, city, sellerName, phone,
+        sellerId,
+        brand, model, year, mileageKm, engineType, priceUsd, city, sellerName, phone, whatsapp,
         transmission: oneOf(GEARBOXES, text(form, "gearbox", 20)),
         driveType: oneOf(DRIVES, text(form, "drive", 20)),
         description: text(form, "description", 2000) || null,
@@ -147,7 +152,7 @@ export async function submitListing(form: FormData): Promise<{ ok: true } | { ok
     });
     return { ok: true };
   } catch (error) {
-    console.error("Объявление не сохранено. Применена ли миграция 2_private_listings?", error);
+    console.error("Объявление не сохранено. Применены ли миграции 2_private_listings и 5_whatsapp?", error);
     return fail("unavailable");
   }
 }

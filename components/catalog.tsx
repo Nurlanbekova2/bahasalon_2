@@ -168,7 +168,7 @@ export function CatalogView({ list, branches, filters = NO_FILTERS, sort = "", s
             </div>
             {shown.length > 0 ? (
               <>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3">
                   {shown.slice(0, limit).map((car) => (
                     <CarCard key={car.id} car={car} />
                   ))}

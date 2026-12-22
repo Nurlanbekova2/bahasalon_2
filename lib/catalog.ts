@@ -4,6 +4,10 @@ import type { CarCard, Engine } from "./types";
 export const STATUS_FILTERS = ["IN_STOCK", "IN_TRANSIT", "RESERVED"] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 const ENGINE_VALUES: readonly Engine[] = ["PETROL", "HYBRID", "ELECTRIC", "DIESEL"];
+/** Цена брони на сайте в сомах. Не зависит от задатка, записанного у автомобиля. */
+export const BOOKING_PRICE_KGS = 1;
+/** Цена размещения объявления частного продавца в сомах: платится после одобрения. */
+export const LISTING_PRICE_KGS = 1;
 const SORTS = ["", "price", "-price"] as const;
 
 export type Condition = "" | "new" | "used";

@@ -244,6 +244,23 @@ enum ListingStatus {
   @@map("listing_status")
 }
 
+/// PLACEMENT: продавец платит за размещение после одобрения. DEPOSIT: покупатель бронирует объявление
+enum ListingPaymentKind {
+  PLACEMENT
+  DEPOSIT
+
+  @@map("listing_payment_kind")
+}
+
+/// REFUND: деньги пришли, но услугу оказать нельзя, менеджер возвращает
+enum ListingPaymentStatus {
+  PENDING
+  PAID
+  REFUND
+
+  @@map("listing_payment_status")
+}
+
 // ─────────────────────────────────────────────────────────────
 // Домен 1: Филиалы, пользователи и безопасность
 // ─────────────────────────────────────────────────────────────
@@ -281,9 +298,11 @@ model User {
   /// NULL для OWNER и клиентов
   branchId         String?  @map("branch_id") @db.Uuid
   fullName         String   @map("full_name") @db.VarChar(150)
-  /// Основной логин
-  phone            String   @unique @db.VarChar(20)
+  /// Основной логин. NULL у тех, кто вошёл через Google и номер не указывал
+  phone            String?  @unique @db.VarChar(20)
   email            String?  @db.VarChar(120)
+  /// Постоянный номер аккаунта Google; email в нём может поменяться
+  googleId         String?  @unique @map("google_id") @db.VarChar(255)
   passwordHash     String   @map("password_hash") @db.VarChar(255)
   telegramChatId   BigInt?  @unique @map("telegram_chat_id")
   /// false — сотрудник уволен или учётная запись отключена; вход и заявки запрещает приложение
@@ -314,6 +333,8 @@ model User {
   handledCredits      CreditApplication[] @relation("CreditSpecialist")
   appraisedTradeIns   TradeInRequest[]    @relation("TradeInAppraiser")
   moderatedListings   PrivateListing[]
+  ownListings         PrivateListing[]    @relation("ListingSeller")
+  listingPayments     ListingPayment[]
 
   // Поиск свободных сотрудников филиала для Telegram-бота
   @@index([branchId, role, isOnShift])
@@ -373,6 +394,8 @@ model Vehicle {
   depositAmountUsd Decimal       @map("deposit_amount_usd") @db.Decimal(10, 2)
   status           VehicleStatus @default(IN_STOCK)
   isHotDeal        Boolean       @default(false) @map("is_hot_deal")
+  /// NULL: покупатели пишут на номер филиала
+  whatsapp         String?       @db.VarChar(20)
   has3dModel       Boolean       @default(false) @map("has_3d_model")
   model3dUrl       String?       @map("model_3d_url") @db.VarChar(255)
   seoSlug          String        @unique @map("seo_slug") @db.VarChar(200)
@@ -800,7 +823,7 @@ model PromotionNews {
 // Домен 7: Объявления частных продавцов
 // ─────────────────────────────────────────────────────────────
 
-/// Объявление со страницы /sell. В каталог попадает только approved
+/// Объявление со страницы /sell. В каталог попадает approved с оплаченным размещением (published_at)
 model PrivateListing {
   id            String        @id @default(uuid()) @db.Uuid
   status        ListingStatus @default(pending)
@@ -817,16 +840,25 @@ model PrivateListing {
   sellerName    String        @map("seller_name") @db.VarChar(150)
   /// Публикуется в одобренном объявлении
   phone         String        @db.VarChar(20)
+  /// Публикуется в объявлении, покупатель пишет сюда. NULL у старых объявлений: тогда берём phone
+  whatsapp      String?       @db.VarChar(20)
   /// NULL, пока объявление не проверили
   moderatedById String?       @map("moderated_by") @db.Uuid
   moderatedAt   DateTime?     @map("moderated_at") @db.Timestamptz(3)
+  /// Аккаунт продавца. NULL у объявлений, поданных до оплаты размещения
+  sellerId      String?       @map("seller_id") @db.Uuid
+  /// Когда продавец оплатил размещение. NULL: в каталоге не показывается
+  publishedAt   DateTime?     @map("published_at") @db.Timestamptz(3)
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  moderatedBy User?          @relation(fields: [moderatedById], references: [id], onDelete: Restrict)
+  moderatedBy User?            @relation(fields: [moderatedById], references: [id], onDelete: Restrict)
+  seller      User?            @relation("ListingSeller", fields: [sellerId], references: [id], onDelete: SetNull)
   photos      ListingPhoto[]
+  payments    ListingPayment[]
 
   @@index([status, createdAt])
   @@index([moderatedById])
+  @@index([sellerId, createdAt])
   @@map("private_listings")
 }
 
@@ -843,4 +875,27 @@ model ListingPhoto {
 
   @@index([listingId, sortOrder])
   @@map("listing_photos")
+}
+
+/// Оплаты Finik по объявлениям: размещение от продавца и бронь от покупателя
+model ListingPayment {
+  id                   String               @id @default(uuid()) @db.Uuid
+  listingId            String               @map("listing_id") @db.Uuid
+  userId               String               @map("user_id") @db.Uuid
+  kind                 ListingPaymentKind
+  status               ListingPaymentStatus @default(PENDING)
+  amountKgs            Int                  @map("amount_kgs")
+  /// Уникален, чтобы повторный вебхук не записал оплату дважды
+  gatewayTransactionId String?              @unique @map("gateway_transaction_id") @db.VarChar(150)
+  /// PENDING: до какого времени ждём оплату. PAID у брони: до какого времени она действует
+  expiresAt            DateTime             @map("expires_at") @db.Timestamptz(3)
+  paidAt               DateTime?            @map("paid_at") @db.Timestamptz(3)
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  listing PrivateListing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([listingId, kind, status])
+  @@index([userId, createdAt])
+  @@map("listing_payments")
 }

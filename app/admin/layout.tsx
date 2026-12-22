@@ -13,7 +13,8 @@ async function Panel({ children }: { children: React.ReactNode }) {
   // Срок сессии сверяется с текущим временем, заранее это посчитать нельзя.
   await io();
   if (!(await getAdmin())) return <LoginForm />;
-  return <AdminShell badges={await getBadges()}>{children}</AdminShell>;
+  const { pending, newLeads } = await getBadges();
+  return <AdminShell badges={{ listings: pending + newLeads }}>{children}</AdminShell>;
 }
 
 /** При переходах между разделами layout не выполняется заново, поэтому каждый раздел проверяет вход сам (AdminPage). */

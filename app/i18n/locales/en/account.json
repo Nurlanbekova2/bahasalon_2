@@ -8,6 +8,7 @@
   "login": "Log in",
   "lead": "With an account you can sell your car on this site.",
   "sellLead": "Sign up or log in to sell your car.",
+  "payLead": "Sign up or log in to pay for the reservation.",
   "name": "Name",
   "phone": "Phone",
   "password": "Password",
@@ -16,6 +17,8 @@
   "submitLogin": "Log in",
   "logout": "Log out",
   "ready": "You are logged in. You can now post a listing to sell your car.",
+  "or": "or",
+  "google": "Continue with Google",
   "errors": {
     "name": "Enter your name, at least two letters.",
     "phone": "Check the number. Example: 0555 123 456.",
@@ -24,6 +27,16 @@
     "credentials": "Wrong phone or password.",
     "limit": "Too many attempts. Wait 15 minutes.",
     "setup": "Login is not set up on this site yet.",
-    "unavailable": "The service is temporarily unavailable. Try again in a few minutes."
+    "unavailable": "The service is temporarily unavailable. Try again in a few minutes.",
+    "google": "Signing in with Google did not work. Try again or use your phone number."
+  },
+  "listings": {
+    "title": "My listings",
+    "pending": "Under review",
+    "rejected": "Rejected",
+    "published": "Published",
+    "awaitingPayment": "Approved, awaiting payment",
+    "payHint": "Pay the {price} listing fee and the listing will appear in the catalog.",
+    "open": "Open"
   }
 }

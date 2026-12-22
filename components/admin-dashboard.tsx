@@ -30,7 +30,7 @@ export function Dashboard({ data }: { data: AdminDashboard }) {
   const d = t.admin.dashboard;
   const tiles = [
     { label: d.pending, value: data.pending, href: "/admin/listings" },
-    { label: d.newLeads, value: data.newLeads, href: "/admin/manage" },
+    { label: d.newLeads, value: data.newLeads, href: "/admin/listings?status=leads" },
     { label: d.approved, value: data.approved, href: "/admin/listings?status=approved" },
     { label: d.users, value: data.users, href: "/admin/users", note: fill(d.week, { count: data.usersThisWeek }) },
   ];
@@ -72,7 +72,7 @@ export function Dashboard({ data }: { data: AdminDashboard }) {
             {data.recentUsers.map((user) => (
               <li key={user.id} className={ROW}>
                 <span className="min-w-0 break-words">
-                  <strong className="font-semibold">{user.fullName}</strong>, {user.phone}
+                  <strong className="font-semibold">{user.fullName}</strong>, {user.phone ?? user.email}
                 </span>
                 <span className="text-sm text-muted">{user.at}</span>
               </li>

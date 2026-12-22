@@ -1,25 +1,43 @@
-import { Moderation } from "@/components/admin-listings";
+import { type RequestCounts, Moderation } from "@/components/admin-listings";
+import { LeadList } from "@/components/admin-manage";
 import { AdminPage } from "@/components/admin-page";
+import { getLeads, readPage } from "@/lib/admin";
 import { photoUrl } from "@/lib/cars";
 import { getDb } from "@/lib/db";
-import { type AdminListing, LISTING_STATUSES, type ListingStatus } from "@/lib/types";
+import { type AdminListing, LISTING_STATUSES } from "@/lib/types";
 
 async function load({ searchParams }: Pick<PageProps<"/admin/listings">, "searchParams">) {
-  const requested = (await searchParams).status;
-  const status = LISTING_STATUSES.find((item) => item === requested) ?? "pending";
+  const { status: requested, page } = await searchParams;
   const db = getDb();
-  const [rows, groups] = await Promise.all([
-    db.privateListing.findMany({
-      where: { status },
-      // Сначала те, кто дольше ждёт; в разобранных сначала последние решения.
-      orderBy: status === "pending" ? { createdAt: "asc" } : { moderatedAt: "desc" },
-      take: 100,
-      include: { photos: { orderBy: { sortOrder: "asc" }, select: { id: true } } },
-    }),
+  const [groups, leads] = await Promise.all([
     db.privateListing.groupBy({ by: ["status"], _count: true }),
+    db.lead.count({ where: { stage: "NEW" } }),
   ]);
-  const counts: Record<ListingStatus, number> = { pending: 0, approved: 0, rejected: 0 };
+  const counts: RequestCounts = { pending: 0, approved: 0, rejected: 0, leads };
   for (const group of groups) counts[group.status] = group._count;
+  if (requested === "leads") return <LeadList data={await getLeads(readPage(page))} counts={counts} />;
+
+  const status = LISTING_STATUSES.find((item) => item === requested) ?? "pending";
+  const rows = await db.privateListing.findMany({
+    where: { status },
+    // Сначала те, кто дольше ждёт; в разобранных сначала последние решения.
+    orderBy: status === "pending" ? { createdAt: "asc" } : { moderatedAt: "desc" },
+    take: 100,
+    include: {
+      photos: { orderBy: { sortOrder: "asc" }, select: { id: true } },
+      payments: {
+        where: {
+          OR: [
+            { kind: "DEPOSIT", status: "PAID", expiresAt: { gt: new Date() } },
+            { kind: "PLACEMENT", status: "PAID", gatewayTransactionId: { not: null } },
+          ],
+        },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: { id: true, kind: true, expiresAt: true },
+      },
+    },
+  });
   const listings = rows.map(
     (row): AdminListing => ({
       id: row.id,
@@ -36,8 +54,12 @@ async function load({ searchParams }: Pick<PageProps<"/admin/listings">, "search
       description: row.description,
       sellerName: row.sellerName,
       phone: row.phone,
+      whatsapp: row.whatsapp,
       createdAt: row.createdAt.toISOString().slice(0, 10),
       photos: row.photos.map((photo) => photoUrl(photo.id)),
+      published: row.publishedAt !== null,
+      reservedUntil: row.payments.find((payment) => payment.kind === "DEPOSIT")?.expiresAt.toISOString().slice(0, 10) ?? null,
+      receiptId: row.payments.find((payment) => payment.kind === "PLACEMENT")?.id ?? null,
     }),
   );
   return <Moderation status={status} counts={counts} listings={listings} />;

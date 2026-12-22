@@ -1,10 +1,10 @@
 {
   "meta": {
     "title": "Sell your car: Baha 777",
-    "description": "List your car for free in Bishkek, Osh and Jalal-Abad."
+    "description": "List your car for sale in Bishkek, Osh and Jalal-Abad."
   },
   "title": "Sell your car",
-  "lead": "Fill in the form. After review your listing appears in the catalog, and buyers contact you directly.",
+  "lead": "Fill in the form. After review, pay the listing fee in your account and the listing appears in the catalog. Buyers contact you directly.",
   "carSection": "Car",
   "contactSection": "Contact details",
   "brand": "Make",
@@ -19,13 +19,15 @@
   "name": "Name",
   "phone": "Phone",
   "phoneHint": "Buyers will see this number in the listing.",
+  "whatsapp": "WhatsApp",
+  "whatsappHint": "Buyers tap this number and go straight to a chat with you.",
   "photos": "Photos",
   "photosHint": "From 1 to {max} photos. The first one is the cover.",
   "addPhotos": "Add photos",
   "removePhoto": "Remove photo {n}",
   "submit": "Submit for review",
   "okTitle": "Your listing is under review",
-  "okText": "Once approved, your car will appear in the catalog.",
+  "okText": "Once approved, pay the listing fee in your account via Finik and your car will appear in the catalog.",
   "another": "List another car",
   "errors": {
     "brand": "Enter the make.",
@@ -37,10 +39,33 @@
     "engine": "Choose the engine type.",
     "name": "Enter your name, at least two letters.",
     "phone": "Check the number. Example: 0555 123 456.",
+    "whatsapp": "Check the WhatsApp number. Example: 0555 123 456.",
     "photos": "Add at least one photo.",
     "photoFormat": "The file could not be opened. Choose a JPG, PNG or WebP photo.",
     "limit": "You have submitted too many listings. Try again in an hour.",
     "unavailable": "The listing was not sent: the service is temporarily unavailable. Please try again in a few minutes.",
     "auth": "You have been logged out. Log in again to send the listing."
+  },
+  "pay": {
+    "toListing": "Open listing",
+    "toAccount": "Go to my account",
+    "states": {
+      "paid": {
+        "title": "Listing published",
+        "text": "{car}: the listing fee is paid and the listing is now in the catalog."
+      },
+      "waiting": {
+        "title": "Waiting for payment confirmation",
+        "text": "{car}: the page will refresh as soon as Finik confirms the payment."
+      },
+      "refund": {
+        "title": "Payment was not needed",
+        "text": "{car}: we received the money, but the listing was already paid for or taken down. A manager will contact you to refund it."
+      },
+      "expired": {
+        "title": "Payment not received",
+        "text": "{car}: pay the listing fee again in your account."
+      }
+    }
   }
 }

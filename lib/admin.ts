@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import type { Prisma } from "@/generated/prisma/client";
-import { CAR_PHOTO_TYPES, isUuid } from "./cars";
+import { CAR_PHOTO_TYPES, currentStatus, isUuid, openBooking } from "./cars";
 import { getDb } from "./db";
 import type { AdminBranch, AdminCar, AdminCarForm, AdminDashboard, AdminEvent, AdminLead, AdminUser, AuditAction, Paged } from "./types";
 
@@ -51,7 +51,7 @@ const NEWEST = [{ createdAt: "desc" }, { id: "desc" }] satisfies Prisma.UserOrde
 
 // "!" вместо хеша у тех, кто только оставил заявку: они не регистрировались.
 const REGISTERED = { role: "CLIENT", passwordHash: { not: "!" } } satisfies Prisma.UserWhereInput;
-const userSelect = { id: true, fullName: true, phone: true, isActive: true, createdAt: true } satisfies Prisma.UserSelect;
+const userSelect = { id: true, fullName: true, phone: true, email: true, isActive: true, createdAt: true } satisfies Prisma.UserSelect;
 const toUser = ({ createdAt, ...user }: Prisma.UserGetPayload<{ select: typeof userSelect }>): AdminUser => ({
   ...user,
   at: stamp(createdAt),
@@ -78,13 +78,13 @@ function toEvent(row: Prisma.AuditLogGetPayload<{ select: typeof eventSelect }>)
 }
 
 /** Счётчики в меню панели. */
-export async function getBadges(): Promise<{ listings: number; manage: number }> {
+export async function getBadges(): Promise<{ pending: number; newLeads: number }> {
   const db = getDb();
-  const [listings, manage] = await Promise.all([
+  const [pending, newLeads] = await Promise.all([
     db.privateListing.count({ where: { status: "pending" } }),
     db.lead.count({ where: { stage: "NEW" } }),
   ]);
-  return { listings, manage };
+  return { pending, newLeads };
 }
 
 export async function getDashboard(): Promise<AdminDashboard> {
@@ -104,8 +104,7 @@ export async function getDashboard(): Promise<AdminDashboard> {
     db.auditLog.findMany({ orderBy: NEWEST, take: 6, select: eventSelect }),
   ]);
   return {
-    pending: badges.listings,
-    newLeads: badges.manage,
+    ...badges,
     approved,
     users,
     usersThisWeek,
@@ -128,7 +127,11 @@ export async function getUsers(page: number, query: string): Promise<Paged<Admin
     where: {
       ...REGISTERED,
       ...(query && {
-        OR: [{ fullName: { contains: query, mode: "insensitive" } }, ...(digits ? [{ phone: { contains: digits } }] : [])],
+        OR: [
+          { fullName: { contains: query, mode: "insensitive" } },
+          { email: { contains: query, mode: "insensitive" } },
+          ...(digits ? [{ phone: { contains: digits } }] : []),
+        ],
       }),
     },
     orderBy: NEWEST,
@@ -159,7 +162,7 @@ export async function getLeads(page: number): Promise<Paged<AdminLead>> {
     type: row.leadType,
     stage: row.stage,
     name: row.client.fullName,
-    phone: row.client.phone,
+    phone: row.client.phone ?? "",
     car: row.vehicle && `${row.vehicle.brand} ${row.vehicle.model} ${row.vehicle.year}`,
     branch: row.branch.nameRu,
     notes: row.notes,
@@ -186,13 +189,14 @@ export async function getStock(page: number): Promise<Paged<AdminCar>> {
     select: {
       id: true, brand: true, model: true, year: true, status: true, priceUsd: true, isHotDeal: true, createdAt: true,
       branch: { select: { nameRu: true } },
+      bookings: openBooking,
       media: { ...carPhotos, take: 1 },
     },
   });
   return paged(rows, page, (row) => ({
     id: row.id,
     title: `${row.brand} ${row.model} ${row.year}`,
-    status: row.status,
+    status: currentStatus(row),
     priceUsd: Number(row.priceUsd),
     branch: row.branch.nameRu,
     isHotDeal: row.isHotDeal,
@@ -208,7 +212,7 @@ export async function getStockCar(id: string): Promise<AdminCarForm | null> {
     select: {
       id: true, branchId: true, brand: true, model: true, year: true, bodyType: true, engineType: true, engineVolume: true,
       transmission: true, driveType: true, mileageKm: true, colorRu: true, trimName: true, vin: true, priceUsd: true,
-      discountUsd: true, depositAmountUsd: true, status: true, isHotDeal: true, specsJson: true, media: carPhotos,
+      discountUsd: true, depositAmountUsd: true, status: true, isHotDeal: true, specsJson: true, whatsapp: true, media: carPhotos,
     },
   });
   if (!row) return null;
@@ -220,6 +224,7 @@ export async function getStockCar(id: string): Promise<AdminCarForm | null> {
     priceUsd: Number(car.priceUsd),
     discountUsd: Number(car.discountUsd),
     depositAmountUsd: Number(car.depositAmountUsd),
+    whatsapp: car.whatsapp ?? "",
     options: Array.isArray(options) ? options.filter((item) => typeof item === "string").join("\n") : "",
     photos: media,
   };

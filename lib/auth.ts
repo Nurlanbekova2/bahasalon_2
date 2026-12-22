@@ -3,6 +3,7 @@ import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { getDb } from "./db";
+import type { GoogleProfile } from "./google";
 import type { SiteUser } from "./types";
 
 const COOKIE = "baha_admin";
@@ -154,7 +155,7 @@ export const getAdmin = cache(async (): Promise<{ id: string; fullName: string }
 const findClient = (where: { id: string } | { phone: string }) =>
   getDb().user.findFirst({
     where: { ...where, isActive: true, role: "CLIENT" },
-    select: { id: true, fullName: true, phone: true, passwordHash: true },
+    select: { id: true, fullName: true, phone: true, email: true, passwordHash: true },
   });
 export const findClientByPhone = (phone: string) => findClient({ phone });
 
@@ -165,6 +166,20 @@ export async function startUserSession(user: NonNullable<Awaited<ReturnType<type
   await setCookie(NAME_COOKIE, user.fullName, expires, false);
 }
 
+/** Вход или регистрация через Google. false: пользователь заблокирован. */
+export async function enterWithGoogle({ googleId, email, fullName }: GoogleProfile): Promise<boolean> {
+  // "google" не является хешем, поэтому войти по паролю в такой аккаунт нельзя.
+  const { id } = await getDb().user.upsert({
+    where: { googleId },
+    update: { email },
+    create: { role: "CLIENT", googleId, email, fullName, passwordHash: "google" },
+    select: { id: true },
+  });
+  const user = await findClient({ id });
+  if (user) await startUserSession(user);
+  return Boolean(user);
+}
+
 export async function endUserSession() {
   const store = await cookies();
   store.delete(USER_COOKIE);
@@ -172,9 +187,20 @@ export async function endUserSession() {
 }
 
 /** Вошедший пользователь сайта или null. */
-export async function getUser(): Promise<SiteUser | null> {
+async function readClient() {
   if (!process.env.AUTH_SECRET) return null;
   const session = await readCookie(USER_COOKIE, findClient);
   if (!session || !isSame(sign(`user.${session.payload}`, session.user.passwordHash), session.signature)) return null;
-  return { fullName: session.user.fullName, phone: session.user.phone };
+  return session.user;
 }
+
+export async function getUser(): Promise<SiteUser | null> {
+  const user = await readClient();
+  return user && { fullName: user.fullName, phone: user.phone, email: user.email };
+}
+
+export const getClientId = async (): Promise<string | null> => (await readClient())?.id ?? null;
+
+/** Куда вернуть посетителя после входа. Чужие адреса не принимаем. */
+export const safeNext = (value: unknown): string =>
+  typeof value === "string" && /^\/(sell|cars\/[\w-]+)$/.test(value) ? value : "/account";

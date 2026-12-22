@@ -13,6 +13,8 @@
     "account": "My account"
   },
   "ui": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "menu": "Menu",
     "close": "Close",
     "toLight": "Switch to light theme",
@@ -173,5 +175,32 @@
     "title": "This page is temporarily unavailable",
     "text": "Please try opening it again in a minute.",
     "retry": "Try again"
+  },
+  "receipt": {
+    "title": "Payment receipt",
+    "file": "Receipt-Baha777",
+    "open": "Receipt",
+    "mine": "My receipts",
+    "back": "Back to my account",
+    "download": "Download PDF",
+    "seller": "Car dealership, Kyrgyzstan",
+    "number": "Receipt number",
+    "date": "Date and time",
+    "payer": "Payer",
+    "purpose": "Purpose",
+    "method": "Payment method",
+    "finik": "Finik, QR code",
+    "transaction": "Finik payment number",
+    "status": "Status",
+    "paid": "Paid",
+    "refund": "Paid, to be refunded",
+    "total": "Total",
+    "note": "Payment received via the Finik payment system. Keep this receipt as proof of payment.",
+    "refundNote": "We received the money but could not provide the service. A manager will contact you to refund it.",
+    "items": {
+      "placement": "Listing fee: {car}",
+      "deposit": "Listing reservation: {car}",
+      "booking": "Car reservation: {car}"
+    }
   }
 }

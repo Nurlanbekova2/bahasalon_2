@@ -58,6 +58,13 @@
   --font-sans: var(--font-onest), system-ui, sans-serif;
   --font-plate: var(--font-fira), "Arial Narrow", sans-serif;
   --font-display: var(--font-onest), system-ui, sans-serif;
+  --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
 @layer base {
@@ -227,5 +234,33 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Печать и «Сохранить как PDF» на странице чека: на листе остаётся только сам чек. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body:has(.receipt-print) * {
+    visibility: hidden;
+  }
+
+  body:has(.receipt-print) .receipt-print,
+  body:has(.receipt-print) .receipt-print * {
+    visibility: visible;
+  }
+
+  .receipt-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 }

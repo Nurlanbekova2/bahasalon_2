@@ -89,7 +89,7 @@ export function CarEditor({ car, branches }: { car: AdminCarForm | null | undefi
       ) : branches.length === 0 ? (
         <div className="mt-6 rounded-xl bg-card p-6">
           <p>{c.noBranches}</p>
-          <Link href="/admin/manage?tab=branches" prefetch={false} className="btn btn-primary mt-5">
+          <Link href="/admin/branches" prefetch={false} className="btn btn-primary mt-5">
             {c.toBranches}
           </Link>
         </div>
@@ -102,7 +102,7 @@ export function CarEditor({ car, branches }: { car: AdminCarForm | null | undefi
 
 type InputName =
   | "brand" | "model" | "year" | "engineVolume" | "mileageKm" | "colorRu" | "trimName" | "vin"
-  | "priceUsd" | "discountUsd" | "depositAmountUsd";
+  | "priceUsd" | "discountUsd" | "depositAmountUsd" | "whatsapp";
 
 function CarForm({ car, branches, onDone }: { car: AdminCarForm | null; branches: Branch[]; onDone: () => void }) {
   const { t } = usePreferences();
@@ -229,7 +229,7 @@ function CarForm({ car, branches, onDone }: { car: AdminCarForm | null; branches
         <h2 className="font-display text-lg font-bold sm:col-span-2 xl:col-span-3">{c.sale}</h2>
         {input("priceUsd", c.price, { numeric: true, placeholder: "25000" })}
         {input("discountUsd", c.discount, { numeric: true, optional: true })}
-        {input("depositAmountUsd", c.deposit, { numeric: true, optional: true })}
+        {input("depositAmountUsd", c.deposit, { numeric: true, optional: true, hint: c.depositHint })}
         <Select label={c.branch} name="branchId" defaultValue={car?.branchId ?? branches[0].id} error={errorText("branch")}>
           {branches.map((branch) => (
             <option key={branch.id} value={branch.id}>
@@ -237,6 +237,7 @@ function CarForm({ car, branches, onDone }: { car: AdminCarForm | null; branches
             </option>
           ))}
         </Select>
+        {input("whatsapp", c.whatsapp, { optional: true, hint: c.whatsappHint, placeholder: "0555 123 456" })}
         <div>
           {choice("status", c.status, VEHICLE_STATUSES, { ...t.status, SOLD: c.sold }, car?.status ?? "IN_STOCK")}
           <p className="mt-1.5 text-sm text-muted">{c.statusHint}</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { CarFront, ExternalLink, History, LayoutDashboard, ListChecks, LogOut, Settings2, Users } from "lucide-react";
+import { Building2, CarFront, ExternalLink, History, LayoutDashboard, ListChecks, LogOut, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect } from "react";
@@ -12,7 +12,7 @@ const SECTIONS = [
   { key: "dashboard", href: "/admin", icon: LayoutDashboard },
   { key: "cars", href: "/admin/cars", icon: CarFront },
   { key: "listings", href: "/admin/listings", icon: ListChecks },
-  { key: "manage", href: "/admin/manage", icon: Settings2 },
+  { key: "branches", href: "/admin/branches", icon: Building2 },
   { key: "history", href: "/admin/history", icon: History },
   { key: "users", href: "/admin/users", icon: Users },
 ] as const;

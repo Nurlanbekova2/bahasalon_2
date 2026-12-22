@@ -30,6 +30,13 @@ export function normalizePhone(input: string): string | null {
   return null;
 }
 
+/** Адрес чата WhatsApp. phone: номер в формате +996XXXXXXXXX. */
+export const whatsappHref = (phone: string, text = "") =>
+  `https://wa.me/${phone.replace(/\D/g, "")}${text && `?text=${encodeURIComponent(text)}`}`;
+
+/** +996 555 123 456. Номера других стран показываем как есть. */
+export const formatPhone = (phone: string) => phone.replace(/^\+996(\d{3})(\d{3})(\d{3})$/, "+996 $1 $2 $3");
+
 /** Аннуитетный платёж; при нулевой ставке сумма делится поровну. */
 export function monthlyPayment(principal: number, annualRate: number, months: number): number {
   const r = annualRate / 100 / 12;

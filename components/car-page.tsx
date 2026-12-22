@@ -4,12 +4,14 @@ import { ArrowLeft, BellRing, CalendarClock, Info, KeyRound, MessageCircle, Phon
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fill } from "@/app/i18n";
-import { carName, cityName, finalPrice, isTaken } from "@/lib/catalog";
+import { carName, cityName, finalPrice } from "@/lib/catalog";
+import { formatPhone, whatsappHref } from "@/lib/format";
 import type { BranchDto, CarDetails } from "@/lib/types";
 import { Calculator, creditHref, parsePlan } from "./calculator";
 import { Delivery, FavoriteButton, SourceBadge, StatusLabel, useCarText } from "./car-bits";
 import { Gallery } from "./gallery";
 import { LeadForm } from "./lead-form";
+import { PaymentButton, useBookingPrice } from "./payment";
 import { usePreferences, useTitle } from "./preferences";
 
 type Mode = "reserve" | "notify" | "testDrive";
@@ -18,7 +20,8 @@ const noSubscription = () => () => {};
 const usePageUrl = (path: string) => useSyncExternalStore(noSubscription, () => `${location.origin}${path}`, () => "");
 
 function RequestDialog({ car, branches, mode, onClose }: { car: CarDetails; branches: BranchDto[]; mode: Mode; onClose: () => void }) {
-  const { t, money } = usePreferences();
+  const { t } = usePreferences();
+  const deposit = useBookingPrice();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -28,7 +31,6 @@ function RequestDialog({ car, branches, mode, onClose }: { car: CarDetails; bran
   }, []);
 
   const title = { reserve: t.car.reserveTitle, notify: t.car.notifyTitle, testDrive: t.car.testDriveTitle }[mode];
-  const purpose = { reserve: "Запрос на бронь", notify: "Сообщить, если бронь отменится", testDrive: "Тест-драйв" }[mode];
   return (
     <dialog
       ref={ref}
@@ -57,12 +59,12 @@ function RequestDialog({ car, branches, mode, onClose }: { car: CarDetails; bran
         {mode === "reserve" ? (
           <>
             <ol className="mt-6 grid gap-3">
-              {t.car.flow.map((step, index) => (
+              {(car.source === "dealer" ? t.car.flow : t.car.privateFlow).map((step, index) => (
                 <li key={step} className="flex gap-3">
                   <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold">
                     {index + 1}
                   </span>
-                  <span className="pt-0.5">{fill(step, { deposit: money(car.depositUsd) })}</span>
+                  <span className="pt-0.5">{fill(step, { deposit })}</span>
                 </li>
               ))}
             </ol>
@@ -72,13 +74,17 @@ function RequestDialog({ car, branches, mode, onClose }: { car: CarDetails; bran
           <p className="mt-4 text-muted">{mode === "notify" ? t.car.notifyText : t.car.testDriveText}</p>
         )}
         <div className="mt-6 border-t border-line pt-6">
-          <LeadForm
-            type={mode === "testDrive" ? "TEST_DRIVE" : "BUY_REQUEST"}
-            branches={branches}
-            city={car.city}
-            carId={car.id}
-            context={`${purpose}: ${carName(car)}`}
-          />
+          {mode === "reserve" ? (
+            <PaymentButton carId={car.id} listing={car.source === "private" ? "DEPOSIT" : undefined} />
+          ) : (
+            <LeadForm
+              type={mode === "testDrive" ? "TEST_DRIVE" : "BUY_REQUEST"}
+              branches={branches}
+              city={car.city}
+              carId={car.id}
+              context={`${mode === "testDrive" ? "Тест-драйв" : "Сообщить, если бронь отменится"}: ${carName(car)}`}
+            />
+          )}
         </div>
       </div>
     </dialog>
@@ -96,9 +102,12 @@ export function CarPage({ car, branches }: { car: CarDetails; branches: BranchDt
   const price = finalPrice(car);
   useTitle(`${name}, ${money(price)}: ${t.brand} 777`);
   const dealer = car.source === "dealer";
-  const phone = car.phone?.replace(/\D/g, "") ?? "";
+  const deposit = useBookingPrice();
+  // Пока другой покупатель платит, кнопка остаётся: он может не успеть, а сам он вернётся к оплате здесь же.
+  const reserved = car.status === "RESERVED";
+  // У объявления частного продавца нет «сообщить, если освободится»: бронь просто снимается через 48 часов.
+  const bookable = dealer || !reserved;
   const message = fill(t.car.whatsappText, { car: name, price: money(price), url });
-  const whatsapp = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
   const specs = [
     [t.car.year, String(car.year)],
@@ -139,9 +148,9 @@ export function CarPage({ car, branches }: { car: CarDetails; branches: BranchDt
             <span className="font-display text-3xl leading-tight font-bold tabular-nums">{money(price)}</span>
             {car.discountUsd > 0 && <s className="text-lg text-muted tabular-nums">{money(car.priceUsd)}</s>}
           </p>
-          {car.depositUsd > 0 && (
+          {bookable && (
             <p className="mt-2 text-muted">
-              {t.card.deposit} {money(car.depositUsd)}
+              {t.card.deposit} {deposit}
             </p>
           )}
           {car.status === "IN_TRANSIT" && car.stage && (
@@ -151,18 +160,28 @@ export function CarPage({ car, branches }: { car: CarDetails; branches: BranchDt
           )}
 
           <div className="mt-6 grid gap-3">
-            {dealer && (
-              <button type="button" onClick={() => setMode(isTaken(car) ? "notify" : "reserve")} className="btn btn-primary">
-                {isTaken(car) ? <BellRing size={18} aria-hidden /> : <CalendarClock size={18} aria-hidden />}
-                {isTaken(car) ? t.car.notify : t.car.reserve}
+            {bookable && (
+              <button type="button" onClick={() => setMode(reserved ? "notify" : "reserve")} className="btn btn-primary">
+                {reserved ? <BellRing size={18} aria-hidden /> : <CalendarClock size={18} aria-hidden />}
+                {reserved ? t.car.notify : t.car.reserve}
               </button>
             )}
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={`btn ${dealer ? "btn-ghost" : "btn-primary"}`}>
-              <MessageCircle size={18} aria-hidden />
-              {t.car.whatsapp}
-            </a>
-            {phone && (
-              <a href={`tel:+${phone}`} className="btn btn-ghost">
+            {car.whatsapp && (
+              <a
+                href={whatsappHref(car.whatsapp, message)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`btn ${bookable ? "btn-ghost" : "btn-primary"}`}
+              >
+                <MessageCircle size={18} aria-hidden />
+                <span>
+                  {t.car.whatsapp}
+                  <span className="block text-sm font-normal tabular-nums">{formatPhone(car.whatsapp)}</span>
+                </span>
+              </a>
+            )}
+            {car.phone && (
+              <a href={`tel:${car.phone}`} className="btn btn-ghost">
                 <Phone size={18} aria-hidden />
                 {t.car.call}
               </a>
@@ -174,6 +193,12 @@ export function CarPage({ car, branches }: { car: CarDetails; branches: BranchDt
               </button>
             )}
           </div>
+          {car.isDemo && (
+            <p className="mt-5 flex gap-2.5 text-sm text-muted">
+              <Info size={18} aria-hidden className="mt-0.5 shrink-0" />
+              {t.car.pay.errors.demo}
+            </p>
+          )}
           {!dealer && (
             <p className="mt-5 flex gap-2.5 text-sm text-muted">
               <Info size={18} aria-hidden className="mt-0.5 shrink-0" />

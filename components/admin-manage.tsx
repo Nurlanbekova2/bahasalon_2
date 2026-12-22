@@ -6,26 +6,10 @@ import { saveBranch, setLeadStage } from "@/app/admin/actions";
 import { cityName } from "@/lib/catalog";
 import { CITIES } from "@/lib/listing-rules";
 import { type AdminBranch, type AdminLead, type BranchError, LEAD_STAGES, type LeadStage, type Paged } from "@/lib/types";
-import { Empty, Heading, Pager, Tabs } from "./admin-shell";
+import { type RequestCounts, RequestTabs } from "./admin-listings";
+import { Empty, Heading, Pager } from "./admin-shell";
 import { Field, Select } from "./fields";
 import { usePreferences } from "./preferences";
-
-function ManageTabs({ current }: { current: "leads" | "branches" }) {
-  const { t } = usePreferences();
-  return (
-    <>
-      <Heading>{t.admin.nav.manage}</Heading>
-      <Tabs
-        label={t.admin.nav.manage}
-        current={current}
-        items={[
-          { key: "leads", href: "/admin/manage", label: t.admin.leads.tab },
-          { key: "branches", href: "/admin/manage?tab=branches", label: t.admin.branches.tab },
-        ]}
-      />
-    </>
-  );
-}
 
 function Lead({ lead }: { lead: AdminLead }) {
   const { t } = usePreferences();
@@ -43,10 +27,12 @@ function Lead({ lead }: { lead: AdminLead }) {
           {t.admin.leads.types[lead.type]}: {lead.name}
         </h2>
         <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-          <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-1.5 text-fg underline underline-offset-4">
-            <Phone size={15} aria-hidden />
-            {lead.phone}
-          </a>
+          {lead.phone && (
+            <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-1.5 text-fg underline underline-offset-4">
+              <Phone size={15} aria-hidden />
+              {lead.phone}
+            </a>
+          )}
           {lead.car && <span>{lead.car}</span>}
           <span>{lead.branch}</span>
           <span className="tabular-nums">{lead.at}</span>
@@ -70,11 +56,11 @@ function Lead({ lead }: { lead: AdminLead }) {
   );
 }
 
-export function LeadList({ data }: { data: Paged<AdminLead> }) {
+export function LeadList({ data, counts }: { data: Paged<AdminLead>; counts: RequestCounts }) {
   const { t } = usePreferences();
   return (
     <>
-      <ManageTabs current="leads" />
+      <RequestTabs current="leads" counts={counts} />
       {data.items.length > 0 ? (
         <ul className="mt-6 grid gap-4">
           {data.items.map((lead) => (
@@ -84,7 +70,7 @@ export function LeadList({ data }: { data: Paged<AdminLead> }) {
       ) : (
         <Empty>{t.admin.leads.empty}</Empty>
       )}
-      <Pager page={data.page} hasMore={data.hasMore} href={(page) => `/admin/manage?page=${page}`} />
+      <Pager page={data.page} hasMore={data.hasMore} href={(page) => `/admin/listings?status=leads&page=${page}`} />
     </>
   );
 }
@@ -161,7 +147,7 @@ export function BranchList({ branches }: { branches: AdminBranch[] }) {
   const [adding, setAdding] = useState(false);
   return (
     <>
-      <ManageTabs current="branches" />
+      <Heading>{t.admin.nav.branches}</Heading>
       {branches.length === 0 && <p className="mt-6 max-w-2xl leading-relaxed text-muted">{b.hint}</p>}
       <ul className="mt-6 grid gap-4">
         {branches.map((branch) => (

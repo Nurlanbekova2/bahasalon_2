@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { useId } from "react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
+import { useId, useState } from "react";
 import { usePreferences } from "./preferences";
 
 type Control = { id: string; "aria-invalid": boolean; "aria-describedby": string | undefined };
@@ -48,6 +48,28 @@ export function Select({ label, error, optional, children, ...props }: {
         </div>
       )}
     </Field>
+  );
+}
+
+/** Пароль с кнопкой «показать или скрыть». */
+export function PasswordInput(props: React.ComponentProps<"input">) {
+  const { t } = usePreferences();
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+  const label = visible ? t.ui.hidePassword : t.ui.showPassword;
+  return (
+    <div className="relative">
+      <input {...props} type={visible ? "text" : "password"} autoCapitalize="none" spellCheck={false} className="field pr-12!" />
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        onClick={() => setVisible(!visible)}
+        className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-lg text-muted hover:text-fg"
+      >
+        <Icon size={20} aria-hidden />
+      </button>
+    </div>
   );
 }
 

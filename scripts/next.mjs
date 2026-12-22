@@ -3,6 +3,7 @@
 // берём официальную WASM-сборку: Turbopack с ней не работает, поэтому включаем webpack.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { connect } from "node:net";
 import { uptime } from "node:os";
 import { dirname } from "node:path";
 
@@ -57,6 +58,25 @@ function isAlive(pid) {
   }
 }
 
+/**
+ * Вход через Google разрешён только для http://localhost:3000, а Next при занятом порте молча берёт следующий.
+ * Другой порт можно выбрать явно: npm run dev -- -p 3001
+ */
+async function pinPort3000() {
+  if (process.env.PORT || process.argv.some((arg) => /^(-p|--port)/.test(arg))) return;
+  const isBusy = await new Promise((resolve) => {
+    const socket = connect(3000, "localhost", () => resolve(true)).on("error", () => resolve(false));
+    socket.on("connect", () => socket.destroy());
+  });
+  if (isBusy) {
+    console.error("Порт 3000 занят другой программой, чаще всего это другой проект. Закройте её терминал и запустите снова.");
+    console.error("Запустить на другом порту: npm run dev -- -p 3001 (вход через Google там работать не будет).");
+    process.exit(1);
+  }
+  process.argv.push("-p", "3000");
+}
+
+if (command === "dev") await pinPort3000();
 const isBlocked = isNativeSwcBlocked();
 if (command === "dev") prepareDev(isBlocked ? "webpack" : "turbopack");
 

@@ -39,8 +39,8 @@
   "nav": {
     "dashboard": "Dashboard",
     "cars": "Cars",
-    "listings": "Approval",
-    "manage": "Management",
+    "listings": "Requests",
+    "branches": "Branches",
     "history": "History",
     "users": "People"
   },
@@ -50,12 +50,12 @@
   "more": "Next",
   "seeAll": "See all",
   "dashboard": {
-    "pending": "Awaiting approval",
+    "pending": "Awaiting review",
     "approved": "Listings on the site",
     "newLeads": "New requests",
     "users": "Registered people",
     "week": "Last 7 days: {count}",
-    "waiting": "Awaiting approval",
+    "waiting": "Awaiting review",
     "waitingEmpty": "Everything is reviewed",
     "recentUsers": "New people",
     "events": "Latest actions"
@@ -88,7 +88,7 @@
     }
   },
   "leads": {
-    "tab": "Requests",
+    "tab": "From buyers",
     "empty": "No requests yet",
     "stage": "Request status",
     "types": {
@@ -109,7 +109,6 @@
     }
   },
   "branches": {
-    "tab": "Branches",
     "hint": "While there are no branches, requests from the site are not saved. After the first branch the site shows only the ones added here.",
     "add": "Add a branch",
     "nameRu": "Name in Russian",
@@ -151,6 +150,9 @@
     "price": "Price, $",
     "discount": "Discount, $",
     "deposit": "Deposit, $",
+    "depositHint": "Reserving any car on the site currently costs 1 som.",
+    "whatsapp": "WhatsApp",
+    "whatsappHint": "If left empty, buyers will write to the branch number.",
     "hot": "Special offer",
     "optionsHint": "One option per line.",
     "photosHint": "Up to {max} photos. The first one is the cover.",
@@ -174,9 +176,15 @@
       "priceUsd": "Enter a price of at least 100 dollars.",
       "discountUsd": "The discount must be lower than the price.",
       "depositAmountUsd": "The deposit cannot exceed the price.",
+      "whatsapp": "Check the WhatsApp number. Example: 0555 123 456.",
       "photos": "Add at least one photo.",
       "photoFormat": "The file could not be opened. Choose a JPG, PNG or WebP photo.",
       "failed": "Not saved. Please try again."
     }
+  },
+  "payment": {
+    "published": "Listing fee paid, live on the site",
+    "awaiting": "Waiting for the seller to pay the listing fee",
+    "reserved": "Reserved by a buyer until"
   }
 }

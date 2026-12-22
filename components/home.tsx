@@ -2,14 +2,59 @@
 
 import { ArrowLeftRight, ArrowRight, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { brandsOf, catalogHref, isTaken } from "@/lib/catalog";
 import type { CarCard as Car } from "@/lib/types";
-import { BrandLogo } from "./brand-logo";
+import { brandImage } from "./brand-logo";
 import { CarCard } from "./car-card";
 import { useAccountName, usePageTitle, usePreferences } from "./preferences";
 import { QuickSearch } from "./quick-search";
 
 const FEATURED = 6;
+
+/** Логотипы марок бегущей строкой. Наведение или фокус останавливают её, при «меньше движения» её можно листать вручную. */
+function BrandMarquee({ brands, label }: { brands: string[]; label: string }) {
+  // Одна копия должна быть шире экрана, иначе между повторами появится пустота.
+  const copy = Array.from({ length: Math.ceil(12 / brands.length) }, () => brands).flat();
+  return (
+    <nav
+      aria-label={label}
+      className="group mt-4 overflow-hidden rounded-xl bg-[#f1f1f2] p-2 text-[#121214] motion-reduce:overflow-x-auto"
+    >
+      <div
+        style={{ "--marquee-duration": `${copy.length * 3}s` } as CSSProperties}
+        className="flex w-max animate-marquee group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:animate-none"
+      >
+        {[0, 1].map((part) => (
+          <ul key={part} aria-hidden={part === 1 || undefined} className="flex shrink-0">
+            {copy.map((brand, index) => {
+              const image = brandImage(brand);
+              // Повторы скрыты от экранных дикторов и клавиатуры: каждая марка звучит один раз.
+              const hidden = part === 1 || index >= brands.length;
+              return (
+                <li key={index} aria-hidden={hidden || undefined}>
+                  <Link
+                    href={catalogHref({ brand: [brand] })}
+                    tabIndex={hidden ? -1 : undefined}
+                    aria-label={image ? brand : undefined}
+                    className="flex min-h-16 items-center justify-center rounded-lg px-8 text-lg font-extrabold tracking-tight whitespace-nowrap uppercase transition-colors hover:bg-white hover:text-[#c90f1a]"
+                  >
+                    {image ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- маленький готовый логотип, оптимизатор не нужен
+                      <img src={image} alt="" loading="lazy" decoding="async" className="h-10 w-auto max-w-36 object-contain" />
+                    ) : (
+                      brand
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
+      </div>
+    </nav>
+  );
+}
 
 export function Home({ cars }: { cars: Car[] }) {
   const { t } = usePreferences();
@@ -58,20 +103,7 @@ export function Home({ cars }: { cars: Car[] }) {
         </div>
         <div className="wrap relative mt-5 pb-6">
           <QuickSearch cars={cars} />
-          {brands.length > 0 && (
-            <nav aria-label={t.home.brands} className="mt-4 flex gap-1 overflow-x-auto rounded-xl bg-[#f1f1f2] p-2 text-[#121214]">
-              {brands.map(({ brand }) => (
-                <Link
-                  key={brand}
-                  href={catalogHref({ brand: [brand] })}
-                  className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-lg px-5 text-lg font-extrabold tracking-tight whitespace-nowrap uppercase transition-colors hover:bg-white hover:text-[#c90f1a]"
-                >
-                  <BrandLogo brand={brand} />
-                  {brand}
-                </Link>
-              ))}
-            </nav>
-          )}
+          {brands.length > 0 && <BrandMarquee brands={brands.map(({ brand }) => brand)} label={t.home.brands} />}
         </div>
       </section>
 
@@ -86,7 +118,7 @@ export function Home({ cars }: { cars: Car[] }) {
           </Link>
         </div>
         {featured.length > 0 ? (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-3">
             {featured.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}

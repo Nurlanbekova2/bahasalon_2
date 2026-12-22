@@ -55,13 +55,41 @@ export type CarDetails = CarCard & {
   sellerName: string | null;
   /** Телефон продавца или филиала */
   phone: string | null;
+  whatsapp: string | null;
   isDemo: boolean;
 };
 
 /** Покупатель или продавец, вошедший на сайт. */
-export type SiteUser = { fullName: string; phone: string };
+export type SiteUser = { fullName: string; phone: string | null; email: string | null };
 export const MIN_PASSWORD = 8;
-export type AccountError = "name" | "phone" | "password" | "taken" | "credentials" | "limit" | "setup" | "unavailable";
+export type AccountError = "name" | "phone" | "password" | "taken" | "credentials" | "limit" | "setup" | "unavailable" | "google";
+
+/** own: своё объявление бронировать нельзя. paid: размещение уже оплачено. */
+export type PaymentError = "auth" | "demo" | "taken" | "limit" | "unavailable" | "own" | "paid";
+/** booking: бронь автомобиля салона, deposit: бронь объявления, placement: оплата размещения объявления. */
+export type PaymentKind = "booking" | "deposit" | "placement";
+/** receiptId: чек оплаты, когда Finik её подтвердил. */
+export type BookingState = {
+  kind: PaymentKind;
+  carId: string;
+  title: string;
+  state: "paid" | "waiting" | "refund" | "expired";
+  receiptId: string | null;
+};
+
+/** Чек оплаты через Finik. paidAt уже по Бишкеку: «22.12.2026, 14:41». refund: деньги вернут. */
+export type Receipt = {
+  id: string;
+  item: PaymentKind;
+  title: string;
+  carId: string;
+  amountKgs: number;
+  paidAt: string;
+  payer: string;
+  contact: string | null;
+  transactionId: string;
+  refund: boolean;
+};
 
 export type BranchDto = {
   /** null: филиал ещё не заведён в базе */
@@ -94,6 +122,18 @@ export type LeadResult =
 export const LISTING_STATUSES = ["pending", "approved", "rejected"] as const;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
+/** Объявление продавца в личном кабинете. published: размещение оплачено. */
+export type MyListing = {
+  id: string;
+  title: string;
+  priceUsd: number;
+  status: ListingStatus;
+  published: boolean;
+  /** YYYY-MM-DD */
+  createdAt: string;
+  image: string | null;
+};
+
 export type AdminListing = {
   id: string;
   status: ListingStatus;
@@ -109,9 +149,16 @@ export type AdminListing = {
   description: string | null;
   sellerName: string;
   phone: string;
+  whatsapp: string | null;
   /** YYYY-MM-DD */
   createdAt: string;
   photos: string[];
+  /** Размещение оплачено, объявление в каталоге */
+  published: boolean;
+  /** Оплаченная бронь покупателя: до какого дня, YYYY-MM-DD */
+  reservedUntil: string | null;
+  /** Чек оплаты размещения, если Finik её подтвердил */
+  receiptId: string | null;
 };
 
 export const LEAD_STAGES = ["NEW", "IN_PROGRESS", "MEETING_SCHEDULED", "OFFER_SENT", "WON", "LOST"] as const;
@@ -140,7 +187,7 @@ export type AdminBranch = {
   phone: string;
   isActive: boolean;
 };
-export type AdminUser = { id: string; fullName: string; phone: string; isActive: boolean; at: string };
+export type AdminUser = { id: string; fullName: string; phone: string | null; email: string | null; isActive: boolean; at: string };
 export type AuditAction =
   | "LOGIN"
   | "MODERATE_LISTING"
@@ -208,6 +255,7 @@ export type AdminCarForm = {
   depositAmountUsd: number;
   status: VehicleStatus;
   isHotDeal: boolean;
+  whatsapp: string;
   options: string;
   photos: { id: string; url: string }[];
 };

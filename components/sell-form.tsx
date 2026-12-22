@@ -160,7 +160,12 @@ export function SellForm({ user }: { user: SiteUser }) {
           </Field>
           <Field label={t.sell.phone} error={errorText("phone")} hint={t.sell.phoneHint}>
             {(props) => (
-              <input {...props} name="phone" type="tel" autoComplete="tel" defaultValue={user.phone} maxLength={30} placeholder="0555 123 456" required className="field" />
+              <input {...props} name="phone" type="tel" autoComplete="tel" defaultValue={user.phone ?? ""} maxLength={30} placeholder="0555 123 456" required className="field" />
+            )}
+          </Field>
+          <Field label={t.sell.whatsapp} error={errorText("whatsapp")} hint={t.sell.whatsappHint}>
+            {(props) => (
+              <input {...props} name="whatsapp" type="tel" defaultValue={user.phone ?? ""} maxLength={30} placeholder="0555 123 456" required className="field" />
             )}
           </Field>
         </fieldset>
