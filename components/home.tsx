@@ -73,12 +73,12 @@ export function Home({ cars }: { cars: Car[] }) {
           <div className="absolute inset-0 lg:bottom-auto lg:left-[max(0px,calc((100vw-84rem)/2))] lg:h-[min(50vw,46rem)]">
             <picture>
               <source media="(min-width: 1024px)" srcSet="/hero-car.webp" />
-              <img src="/hero-car-tall.webp" alt="" fetchPriority="high" className="size-full object-cover object-[50%_70%] lg:object-right" />
+              <img src="/hero-car-tall.webp" alt="" fetchPriority="high" className="size-full object-cover object-bottom lg:object-right" />
             </picture>
             <div aria-hidden className="absolute inset-0 bg-linear-to-b from-bg/75 to-transparent to-65% lg:hidden" />
             <div aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-bg to-transparent lg:h-40" />
           </div>
-          <div className="wrap relative grid pt-10 pb-[68vw] sm:pb-[52vw] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:min-h-[36rem] lg:items-center lg:pt-8 lg:pb-0">
+          <div className="wrap relative grid pt-10 pb-[34vw] sm:pb-[54vw] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:min-h-[36rem] lg:items-center lg:pt-8 lg:pb-0">
             <div className="relative z-10">
               <p className="mb-4 flex items-center gap-3 text-sm font-semibold tracking-[0.08em] uppercase">
                 <span aria-hidden className="h-0.5 w-7 bg-primary" />
