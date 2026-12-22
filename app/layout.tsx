@@ -21,11 +21,12 @@ const fira = Fira_Sans_Extra_Condensed({
 // Превью ссылки (app/opengraph-image.jpg) мессенджеры загружают по полному адресу: его даёт адрес сайта из .env.
 // На Vercel без этих настроек берём основной адрес проекта, который Vercel передаёт сам.
 const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || vercelUrl)?.replace(/\/$/, "");
+// Без настроек (своя сборка на компьютере) превью ссылается на локальный сервер.
+const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || vercelUrl || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, "");
 
 export const metadata: Metadata = {
   ...pageMetadata("home"),
-  ...(siteUrl && { metadataBase: new URL(siteUrl) }),
+  metadataBase: new URL(siteUrl),
 };
 export const viewport: Viewport = { themeColor: "#08080a" };
 
