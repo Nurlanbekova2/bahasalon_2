@@ -18,7 +18,15 @@ const fira = Fira_Sans_Extra_Condensed({
   weight: "700",
 });
 
-export const metadata: Metadata = pageMetadata("home");
+// Превью ссылки (app/opengraph-image.jpg) мессенджеры загружают по полному адресу: его даёт адрес сайта из .env.
+// На Vercel без этих настроек берём основной адрес проекта, который Vercel передаёт сам.
+const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || vercelUrl)?.replace(/\/$/, "");
+
+export const metadata: Metadata = {
+  ...pageMetadata("home"),
+  ...(siteUrl && { metadataBase: new URL(siteUrl) }),
+};
 export const viewport: Viewport = { themeColor: "#08080a" };
 
 // Тема ставится до первой отрисовки, иначе при светлой теме мигнёт тёмная.
