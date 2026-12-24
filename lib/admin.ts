@@ -175,7 +175,7 @@ export const getAllBranches = (): Promise<AdminBranch[]> =>
     orderBy: [{ isActive: "desc" }, { city: "asc" }, { nameRu: "asc" }],
     select: {
       id: true, nameRu: true, nameKy: true, city: true, addressRu: true, addressKy: true,
-      coordinates: true, phone: true, isActive: true,
+      coordinates: true, twoGisUrl: true, phone: true, isActive: true,
     },
   });
 

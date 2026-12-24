@@ -17,6 +17,7 @@ import {
 } from "@/lib/listing-rules";
 import { isLimited } from "@/lib/rate-limit";
 import { BRANCHES_TAG } from "@/lib/site";
+import { cleanTwoGisUrl, expandTwoGisUrl, twoGisPoint } from "@/lib/two-gis";
 import { findTelegramChat, sendTelegram, telegramBotName } from "@/lib/telegram";
 import { type AuditAction, type BranchError, LEAD_STAGES, type LeadStage } from "@/lib/types";
 
@@ -232,14 +233,21 @@ export async function saveBranch(id: string | null, form: FormData): Promise<Bra
   if (!city || !nameRu || !addressRu) return "required";
   const phone = normalizePhone(text("phone", 30));
   if (!phone) return "phone";
-  const coordinates = text("coordinates", 50) || null;
+  const link = text("twoGisUrl", 300);
+  const twoGisUrl = link ? cleanTwoGisUrl(link) : null;
+  if (link && !twoGisUrl) return "twoGisUrl";
+  let coordinates = text("coordinates", 50) || null;
   if (coordinates) {
     const [lat, lng, extra] = coordinates.split(",").map((part) => Number(part.trim() || NaN));
     if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180) || extra !== undefined) return "coordinates";
+  } else if (twoGisUrl) {
+    // Точку не отметили: берём её из ссылки 2ГИС (короткую ссылку сначала раскрываем).
+    const point = twoGisPoint(await expandTwoGisUrl(twoGisUrl));
+    if (point) coordinates = `${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}`;
   }
   // Кыргызские поля можно не заполнять, тогда берём русские.
   const data = {
-    city, nameRu, addressRu, phone, coordinates,
+    city, nameRu, addressRu, phone, coordinates, twoGisUrl,
     nameKy: text("nameKy", 150) || nameRu,
     addressKy: text("addressKy", 300) || addressRu,
     isActive: form.has("isActive"),

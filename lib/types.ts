@@ -98,6 +98,8 @@ export type BranchDto = {
   address: Localized;
   phone: string;
   location: { lat: number; lng: number } | null;
+  /** Карточка филиала в 2ГИС, если администратор её указал */
+  twoGisUrl: string | null;
 };
 
 export type RateDto = { value: number; source: "salon" | "nbkr" } | null;
@@ -180,6 +182,7 @@ export type AdminBranch = {
   addressRu: string;
   addressKy: string;
   coordinates: string | null;
+  twoGisUrl: string | null;
   phone: string;
   isActive: boolean;
 };
@@ -219,7 +222,7 @@ export type AdminDashboard = {
 };
 /** Страница длинного списка. */
 export type Paged<T> = { items: T[]; page: number; hasMore: boolean };
-export type BranchError = "required" | "phone" | "coordinates" | "failed";
+export type BranchError = "required" | "phone" | "coordinates" | "twoGisUrl" | "failed";
 
 /** Автомобиль в списке панели. seller: объявление частного продавца, его правят в модерации, а не в форме салона. */
 export type AdminCar = {

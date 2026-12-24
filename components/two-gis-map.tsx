@@ -1,125 +1,177 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 
 /**
- * Карта 2ГИС через MapGL JS API. Ему нужен ключ (бесплатный демо-ключ выдают на platform.2gis.ru):
- * NEXT_PUBLIC_2GIS_KEY в .env и в настройках Vercel. Без ключа карты нет, остаётся ссылка в 2ГИС.
+ * Карта 2ГИС без ключа: собираем её из квадратов-картинок, которые 2ГИС отдаёт открыто
+ * (tile0…tile3.maps.2gis.com). Метка, перетаскивание и масштаб сделаны здесь же.
  */
-const KEY = process.env.NEXT_PUBLIC_2GIS_KEY ?? "";
-export const HAS_2GIS_MAP = KEY !== "";
-const LOADER = "https://mapgl.2gis.com/api/js/v1";
 
 type LatLng = { lat: number; lng: number };
-type LngLat = [number, number];
-type GlMap = {
-  destroy(): void;
-  setCenter(center: LngLat): void;
-  setZoom(zoom: number): void;
-  on(event: "click", fn: (event: { lngLat: LngLat }) => void): void;
-};
-type GlMarker = { destroy(): void; setCoordinates(point: LngLat): void };
-type MapGl = {
-  Map: new (el: HTMLElement, options: { key: string; center: LngLat; zoom: number; lang?: string }) => GlMap;
-  Marker: new (map: GlMap, options: { coordinates: LngLat }) => GlMarker;
-};
-declare global {
-  interface Window {
-    mapgl?: MapGl;
-  }
+type Pixel = { x: number; y: number };
+
+const TILE = 256;
+const MIN_ZOOM = 5;
+const MAX_ZOOM = 18;
+const PLACE_ZOOM = 16;
+/** Весь Кыргызстан: так карта открывается, пока точка не выбрана. Это только вид карты, не данные филиала. */
+const OVERVIEW = { center: { lat: 41.3, lng: 74.7 }, zoom: 6 };
+/** Сдвиг меньше этого считаем нажатием, а не перетаскиванием. */
+const CLICK_SLOP = 5;
+
+const tileUrl = (x: number, y: number, z: number) => `https://tile${(x + y) % 4}.maps.2gis.com/tiles?x=${x}&y=${y}&z=${z}&v=1`;
+
+/** Точка в пиксели всей карты на этом масштабе (проекция Меркатора, как у 2ГИС). */
+function project({ lat, lng }: LatLng, zoom: number): Pixel {
+  const size = TILE * 2 ** zoom;
+  const sin = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+  return { x: ((lng + 180) / 360) * size, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size };
 }
 
-let loading: Promise<MapGl> | null = null;
-function loadMapGl(): Promise<MapGl> {
-  loading ??= new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = LOADER;
-    script.async = true;
-    script.onload = () => (window.mapgl ? resolve(window.mapgl) : reject(new Error("2ГИС не загрузился")));
-    script.onerror = () => {
-      loading = null;
-      reject(new Error("2ГИС не загрузился"));
-    };
-    document.head.appendChild(script);
-  });
-  return loading;
+function unproject({ x, y }: Pixel, zoom: number): LatLng {
+  const size = TILE * 2 ** zoom;
+  const n = Math.PI - (2 * Math.PI * y) / size;
+  return { lat: (180 / Math.PI) * Math.atan(Math.sinh(n)), lng: (x / size) * 360 - 180 };
 }
 
-/** Центр Кыргызстана: так карта открывается, пока точка не выбрана. Это только вид карты, не данные филиала. */
-const OVERVIEW: { center: LngLat; zoom: number } = { center: [74.6, 41.6], zoom: 6 };
+const viewOf = (point: LatLng | null) => (point ? { center: point, zoom: PLACE_ZOOM } : OVERVIEW);
+const keyOf = (point: LatLng | null) => (point ? `${point.lat},${point.lng}` : "");
 
 /**
  * Карта 2ГИС с меткой. point: где метка (null: без метки).
  * onPick: если передан, нажатие на карту ставит метку и сообщает координаты.
- * Без ключа 2ГИС ничего не рисует: проверяйте HAS_2GIS_MAP.
  */
-export function TwoGisMap({ point, onPick, label, failedText, className = "" }: {
+export function TwoGisMap({ point, onPick, label, zoomIn, zoomOut, className = "" }: {
   point: LatLng | null;
   onPick?: (point: LatLng) => void;
   label: string;
-  failedText: string;
+  zoomIn: string;
+  zoomOut: string;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const map = useRef<GlMap | null>(null);
-  const marker = useRef<GlMarker | null>(null);
-  const api = useRef<MapGl | null>(null);
-  const pick = useRef(onPick);
-  const [failed, setFailed] = useState(false);
-  // Растёт, когда карта готова: тогда ставим метку.
-  const [ready, setReady] = useState(0);
-  useEffect(() => {
-    pick.current = onPick;
-  }, [onPick]);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [view, setView] = useState(() => viewOf(point));
+  // Новая точка (другой филиал или координаты вписали вручную): переносим карту к ней.
+  const [shown, setShown] = useState(keyOf(point));
+  if (shown !== keyOf(point)) {
+    setShown(keyOf(point));
+    if (point) setView((current) => ({ center: point, zoom: Math.max(current.zoom, PLACE_ZOOM) }));
+  }
+  const drag = useRef<{ id: number; start: Pixel; center: Pixel; moved: boolean } | null>(null);
 
-  // Карта создаётся один раз; новые координаты двигают метку, а не пересоздают карту.
   useEffect(() => {
-    if (!HAS_2GIS_MAP) return;
-    let cancelled = false;
-    loadMapGl()
-      .then((mapgl) => {
-        if (cancelled || !box.current) return;
-        api.current = mapgl;
-        map.current = new mapgl.Map(box.current, { key: KEY, ...OVERVIEW, lang: "ru" });
-        map.current.on("click", ({ lngLat: [lng, lat] }) => pick.current?.({ lat, lng }));
-        setReady((value) => value + 1);
-      })
-      .catch(() => !cancelled && setFailed(true));
-    return () => {
-      cancelled = true;
-      marker.current?.destroy();
-      map.current?.destroy();
-      map.current = null;
-      marker.current = null;
-    };
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
-  const [lat, lng] = [point?.lat, point?.lng];
-  useEffect(() => {
-    const [mapgl, current] = [api.current, map.current];
-    if (!mapgl || !current) return;
-    if (lat === undefined || lng === undefined) {
-      marker.current?.destroy();
-      marker.current = null;
-      return;
-    }
-    const at: LngLat = [lng, lat];
-    if (marker.current) marker.current.setCoordinates(at);
-    else marker.current = new mapgl.Marker(current, { coordinates: at });
-    current.setCenter(at);
-    current.setZoom(16);
-  }, [lat, lng, ready]);
+  const { zoom } = view;
+  const center = project(view.center, zoom);
+  const left = center.x - size.w / 2;
+  const top = center.y - size.h / 2;
+  const count = 2 ** zoom;
 
-  if (!HAS_2GIS_MAP) return null;
+  const tiles: { key: string; src: string; x: number; y: number }[] = [];
+  if (size.w > 0) {
+    for (let ty = Math.max(0, Math.floor(top / TILE)); ty <= Math.min(count - 1, Math.floor((top + size.h) / TILE)); ty++) {
+      for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + size.w) / TILE); tx++) {
+        const wrapped = ((tx % count) + count) % count;
+        tiles.push({ key: `${zoom}/${tx}/${ty}`, src: tileUrl(wrapped, ty, zoom), x: tx * TILE - left, y: ty * TILE - top });
+      }
+    }
+  }
+  const pin = point ? project(point, zoom) : null;
+
+  const zoomBy = (step: number) =>
+    setView((current) => ({ ...current, zoom: Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, current.zoom + step)) }));
+
+  const down = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || (event.target as HTMLElement).closest("button, a")) return;
+    drag.current = { id: event.pointerId, start: { x: event.clientX, y: event.clientY }, center, moved: false };
+  };
+  const move = (event: PointerEvent<HTMLDivElement>) => {
+    const current = drag.current;
+    if (!current || current.id !== event.pointerId) return;
+    const dx = event.clientX - current.start.x;
+    const dy = event.clientY - current.start.y;
+    if (!current.moved && Math.hypot(dx, dy) < CLICK_SLOP) return;
+    if (!current.moved) {
+      current.moved = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    setView((view) => ({ ...view, center: unproject({ x: current.center.x - dx, y: current.center.y - dy }, view.zoom) }));
+  };
+  const up = (event: PointerEvent<HTMLDivElement>) => {
+    const current = drag.current;
+    drag.current = null;
+    if (!current || current.moved || !onPick) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const picked = unproject({ x: left + event.clientX - rect.left, y: top + event.clientY - rect.top }, zoom);
+    onPick({ lat: Number(picked.lat.toFixed(6)), lng: Number(picked.lng.toFixed(6)) });
+  };
+
   return (
-    <div role="region" aria-label={label} className={`relative overflow-hidden bg-raised ${className}`}>
-      <div ref={box} className="absolute inset-0" />
-      {failed && <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted">{failedText}</p>}
+    <div
+      ref={box}
+      role="region"
+      aria-label={label}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => (drag.current = null)}
+      onDoubleClick={(event) => !(event.target as HTMLElement).closest("button, a") && zoomBy(1)}
+      className={`relative isolate overflow-hidden bg-[#f2efe9] select-none ${onPick ? "cursor-crosshair touch-none" : "cursor-grab touch-pan-y active:cursor-grabbing"} ${className}`}
+    >
+      {tiles.map((tile) => (
+        // eslint-disable-next-line @next/next/no-img-element -- много мелких картинок карты, оптимизация Next тут не нужна
+        <img
+          key={tile.key}
+          src={tile.src}
+          alt=""
+          draggable={false}
+          width={TILE}
+          height={TILE}
+          className="pointer-events-none absolute max-w-none"
+          style={{ left: tile.x, top: tile.y }}
+        />
+      ))}
+      {pin && (
+        <svg
+          viewBox="0 0 32 44"
+          aria-hidden
+          className="pointer-events-none absolute z-10 h-11 w-8 -translate-x-1/2 -translate-y-full drop-shadow-[0_3px_4px_rgba(0,0,0,0.45)]"
+          style={{ left: pin.x - left, top: pin.y - top }}
+        >
+          <path d="M16 0C7.2 0 0 7 0 15.7 0 27.5 16 44 16 44s16-16.5 16-28.3C32 7 24.8 0 16 0Z" fill="#d71921" />
+          <circle cx="16" cy="15.5" r="6" fill="#fff" />
+        </svg>
+      )}
+      <div className="absolute top-3 right-3 z-20 grid overflow-hidden rounded-lg bg-white text-neutral-900 shadow-md">
+        <button type="button" onClick={() => zoomBy(1)} disabled={zoom >= MAX_ZOOM} aria-label={zoomIn} className="grid size-10 place-items-center hover:bg-neutral-100 disabled:opacity-40">
+          <Plus size={18} aria-hidden />
+        </button>
+        <button type="button" onClick={() => zoomBy(-1)} disabled={zoom <= MIN_ZOOM} aria-label={zoomOut} className="grid size-10 place-items-center border-t border-neutral-200 hover:bg-neutral-100 disabled:opacity-40">
+          <Minus size={18} aria-hidden />
+        </button>
+      </div>
+      <a
+        href="https://2gis.kg"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="absolute right-0 bottom-0 z-20 bg-white/80 px-1.5 py-0.5 text-[11px] text-neutral-700"
+      >
+        © 2ГИС
+      </a>
     </div>
   );
 }
 
-/** Ссылка в 2ГИС: по координатам точно, иначе поиском по адресу. */
-export function twoGisLink(point: LatLng | null, query: string) {
-  return point ? `https://2gis.kg/?m=${point.lng},${point.lat}/17` : `https://2gis.kg/search/${encodeURIComponent(query)}`;
+/** Ссылка в 2ГИС: карточка филиала, иначе метка по координатам, иначе поиск по адресу. */
+export function twoGisLink(point: LatLng | null, query: string, card: string | null = null) {
+  if (card) return card;
+  return point ? `https://2gis.kg/geo/${point.lng},${point.lat}` : `https://2gis.kg/search/${encodeURIComponent(query)}`;
 }

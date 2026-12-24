@@ -118,7 +118,7 @@
     "addressKy": "Address in Kyrgyz",
     "phone": "Phone",
     "coordinates": "Map coordinates",
-    "coordinatesHint": "Latitude and longitude. It is easier to click the map below.",
+    "coordinatesHint": "Latitude and longitude. It's easier to click the map below or paste a 2GIS link.",
     "isActive": "Show on the site",
     "hidden": "Hidden",
     "save": "Save",
@@ -127,14 +127,16 @@
       "required": "Fill in the city, name and address.",
       "phone": "Check the phone number.",
       "coordinates": "The coordinates are not valid.",
-      "failed": "Not saved. Please try again."
+      "failed": "Not saved. Please try again.",
+      "twoGisUrl": "This isn't a 2GIS link. Copy it in 2GIS with the Share button."
     },
     "cityHint": "For example, Bishkek. A new city appears on the site right away.",
     "editTitle": "Branch: {name}",
     "edit": "Edit",
-    "pickHint": "Click the 2GIS map to mark the branch: the coordinates fill in automatically.",
+    "pickHint": "Click the map to mark the branch: the coordinates fill in by themselves. Drag the map with the mouse; the + and − buttons change the zoom.",
     "noPoint": "no point on the map",
-    "noMapKey": "To mark the branch by clicking a 2GIS map, add a 2GIS key to NEXT_PUBLIC_2GIS_KEY (in .env and Vercel). Until then you can type the coordinates."
+    "twoGisUrl": "Branch link in 2GIS",
+    "twoGisUrlHint": "Open the branch in 2GIS, tap Share and paste the link here. The “Open in 2GIS” button will then open the branch card. If you don't mark the point on the map, it is taken from the link."
   },
   "cars": {
     "add": "Add a car",

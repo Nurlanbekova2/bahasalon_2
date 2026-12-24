@@ -276,6 +276,8 @@ model Branch {
   addressKy    String  @map("address_ky")
   /// «широта, долгота»
   coordinates  String? @db.VarChar(50)
+  /// Ссылка на карточку филиала в 2ГИС: по ней открывается сам филиал с меткой
+  twoGisUrl    String? @map("two_gis_url") @db.VarChar(300)
   phone        String  @db.VarChar(30)
   /// График работы по дням недели
   workingHours Json    @map("working_hours")

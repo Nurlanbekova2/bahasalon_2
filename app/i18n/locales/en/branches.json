@@ -10,6 +10,7 @@
   "stock": "Cars in this city: {count}",
   "empty": "No branches yet",
   "emptyHint": "Addresses, phones and the map will appear here as soon as the dealership opens a branch. Meanwhile you can pick a car or request a trade-in.",
-  "mapFailed": "The 2GIS map did not load. Open the branch in 2GIS with the button.",
-  "noPoint": "Find the branch address in 2GIS"
+  "noPoint": "Find the branch address in 2GIS",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out"
 }

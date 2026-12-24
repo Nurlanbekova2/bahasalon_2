@@ -10,7 +10,7 @@ import { type RequestCounts, RequestTabs } from "./admin-listings";
 import { Empty, Heading, Pager } from "./admin-shell";
 import { Field, Select } from "./fields";
 import { Modal } from "./modal";
-import { HAS_2GIS_MAP, TwoGisMap } from "./two-gis-map";
+import { TwoGisMap } from "./two-gis-map";
 import { usePreferences } from "./preferences";
 
 function Lead({ lead }: { lead: AdminLead }) {
@@ -77,7 +77,7 @@ export function LeadList({ data, counts }: { data: Paged<AdminLead>; counts: Req
   );
 }
 
-type TextField = "city" | "nameRu" | "nameKy" | "addressRu" | "addressKy" | "phone" | "coordinates";
+type TextField = "city" | "nameRu" | "nameKy" | "addressRu" | "addressKy" | "phone" | "coordinates" | "twoGisUrl";
 /** «42.87, 74.59» в точку на карте, иначе null. */
 function parsePoint(text: string) {
   const [lat, lng, extra] = text.split(",").map((part) => Number(part.trim() || NaN));
@@ -114,15 +114,15 @@ function BranchForm({ branch, cities, onDirty, onSaved }: {
   };
   const input = (name: TextField) => {
     const label = name === "city" ? t.filter.city : b[name];
-    const hint = name === "coordinates" ? b.coordinatesHint : name === "city" ? b.cityHint : undefined;
+    const hint = name === "coordinates" ? b.coordinatesHint : name === "city" ? b.cityHint : name === "twoGisUrl" ? b.twoGisUrlHint : undefined;
     return (
       <Field label={label} optional={!REQUIRED.includes(name)} hint={hint}>
         {(props) => (
           <input
             {...props}
             name={name}
-            type={name === "phone" ? "tel" : "text"}
-            maxLength={name === "city" ? 50 : name.startsWith("address") ? 300 : 150}
+            type={name === "phone" ? "tel" : name === "twoGisUrl" ? "url" : "text"}
+            maxLength={name === "city" ? 50 : name.startsWith("address") || name === "twoGisUrl" ? 300 : 150}
             required={REQUIRED.includes(name)}
             list={name === "city" ? citiesId : undefined}
             autoComplete="off"
@@ -148,8 +148,8 @@ function BranchForm({ branch, cities, onDirty, onSaved }: {
       {input("nameKy")}
       {input("addressRu")}
       {input("addressKy")}
+      {input("twoGisUrl")}
       {input("coordinates")}
-      {HAS_2GIS_MAP ? (
       <div className="sm:col-span-2">
         <p className="mb-2 text-sm text-muted">{b.pickHint}</p>
         <TwoGisMap
@@ -159,13 +159,11 @@ function BranchForm({ branch, cities, onDirty, onSaved }: {
             onDirty();
           }}
           label={b.coordinates}
-          failedText={t.branches.mapFailed}
-          className="h-64 rounded-lg border border-line"
+          zoomIn={t.branches.zoomIn}
+          zoomOut={t.branches.zoomOut}
+          className="h-72 rounded-lg border border-line"
         />
       </div>
-      ) : (
-        <p className="text-sm leading-relaxed text-muted sm:col-span-2">{b.noMapKey}</p>
-      )}
       <label className="flex min-h-14 items-center gap-3 self-start">
         <input type="checkbox" name="isActive" defaultChecked={branch?.isActive ?? true} className="size-5 accent-primary" />
         {b.isActive}

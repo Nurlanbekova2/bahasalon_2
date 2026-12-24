@@ -9,7 +9,7 @@ import type { BranchDto, CarCard } from "@/lib/types";
 import { EmptyState } from "./empty-state";
 import { Plate } from "./plate";
 import { usePageTitle, usePreferences } from "./preferences";
-import { HAS_2GIS_MAP, TwoGisMap, twoGisLink } from "./two-gis-map";
+import { TwoGisMap, twoGisLink } from "./two-gis-map";
 
 /** Коды регионов на номерных знаках Кыргызстана. */
 const REGION: Record<string, string> = { Бишкек: "01", Ош: "02", "Джалал-Абад": "04" };
@@ -32,7 +32,7 @@ export function Branches({ branches, cars }: { branches: BranchDto[]; cars: CarC
       <ul className="mt-10 grid gap-5 empty:hidden">
         {branches.map((branch) => {
           const city = cityName(branch.city, t);
-          const link = twoGisLink(branch.location, `${branch.city}, ${branch.address.ru}`);
+          const link = twoGisLink(branch.location, `${branch.city}, ${branch.address.ru}`, branch.twoGisUrl);
           const stock = cars.filter((car) => car.city === branch.city).length;
           return (
             <li key={branch.id} className="grid overflow-hidden rounded-xl bg-card lg:grid-cols-[1fr_1.4fr]">
@@ -61,11 +61,12 @@ export function Branches({ branches, cars }: { branches: BranchDto[]; cars: CarC
                   </a>
                 </div>
               </div>
-              {HAS_2GIS_MAP && branch.location ? (
+              {branch.location ? (
                 <TwoGisMap
                   point={branch.location}
                   label={fill(t.branches.mapTitle, { city })}
-                  failedText={t.branches.mapFailed}
+                  zoomIn={t.branches.zoomIn}
+                  zoomOut={t.branches.zoomOut}
                   className="h-72 lg:h-full lg:min-h-80"
                 />
               ) : (

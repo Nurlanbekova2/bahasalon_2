@@ -27,6 +27,7 @@ export async function getBranches(): Promise<BranchDto[]> {
       address: { ru: b.addressRu, kg: b.addressKy, en: b.addressRu },
       phone: b.phone,
       location: locate(b.coordinates),
+      twoGisUrl: b.twoGisUrl,
     }));
   } catch (error) {
     console.error("Филиалы недоступны:", error);
