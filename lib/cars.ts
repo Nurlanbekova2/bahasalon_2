@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma, VehicleMediaType } from "@/generated/prisma/client";
+import { brandName, tidyName } from "./brands";
 import { getDb } from "./db";
 import type { CarCard, CarDetails, CarList, Lang, PublicStatus, VehicleStatus } from "./types";
 
@@ -77,8 +78,8 @@ function fromVehicle(v: Prisma.VehicleGetPayload<{ select: typeof vehicleSelect 
     id: v.id,
     source: "dealer",
     city: v.branch.city,
-    brand: v.brand,
-    model: v.model,
+    brand: brandName(v.brand),
+    model: tidyName(v.model),
     year: v.year,
     engine: v.engineType,
     engineVolume: Number(v.engineVolume),
@@ -102,8 +103,8 @@ function fromListing(l: Prisma.PrivateListingGetPayload<{ select: typeof listing
     id: l.id,
     source: "private",
     city: l.city,
-    brand: l.brand,
-    model: l.model,
+    brand: brandName(l.brand),
+    model: tidyName(l.model),
     year: l.year,
     engine: l.engineType,
     engineVolume: null,

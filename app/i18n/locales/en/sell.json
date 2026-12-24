@@ -38,7 +38,7 @@
     "city": "Choose a city.",
     "engine": "Choose the engine type.",
     "name": "Enter your name, at least two letters.",
-    "phone": "Check the number. Example: 0555 123 456.",
+    "phone": "Check the number. Example: +996 555 123 456.",
     "whatsapp": "Check the WhatsApp number. Example: 0555 123 456.",
     "photos": "Add at least one photo.",
     "photoFormat": "The file could not be opened. Choose a JPG, PNG or WebP photo.",

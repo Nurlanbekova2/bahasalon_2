@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
+import { brandName, tidyName } from "@/lib/brands";
 import { clientIp, writeAudit } from "@/lib/admin";
 import {
   AuthNotConfigured, checkAdminPassword, endSession, ensureAdmin, getAdmin, getCodeStep, getLinkStep, linkTelegram,
@@ -277,9 +278,9 @@ export async function saveCar(id: string | null, form: FormData): Promise<CarErr
 
   const branchId = text("branchId", 36);
   if (!isUuid(branchId)) return "branch";
-  const brand = text("brand", 50);
+  const brand = brandName(text("brand", 50));
   if (!brand) return "brand";
-  const model = text("model", 80);
+  const model = tidyName(text("model", 80));
   if (!model) return "model";
   const year = number("year");
   if (!(Number.isInteger(year) && year >= MIN_YEAR && year <= new Date().getFullYear() + 1)) return "year";

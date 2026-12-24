@@ -9,6 +9,7 @@ import { DRIVES, ENGINES, GEARBOXES, MAX_PHOTOS, type SellError } from "@/lib/li
 import type { SiteUser } from "@/lib/types";
 import { Field, Honeypot, Select } from "./fields";
 import { compressPhoto, PhotoPicker } from "./photo-picker";
+import { PhoneInput } from "./phone-input";
 import { usePageTitle, usePreferences } from "./preferences";
 
 type Photo = { blob: Blob; url: string };
@@ -167,12 +168,12 @@ export function SellForm({ user, cities }: { user: SiteUser; cities: string[] })
           </Field>
           <Field label={t.sell.phone} error={errorText("phone")} hint={t.sell.phoneHint}>
             {(props) => (
-              <input {...props} name="phone" type="tel" autoComplete="tel" defaultValue={user.phone ?? ""} maxLength={30} placeholder="0555 123 456" required className="field" />
+              <PhoneInput control={props} name="phone" defaultValue={user.phone ?? ""} required />
             )}
           </Field>
           <Field label={t.sell.whatsapp} error={errorText("whatsapp")} hint={t.sell.whatsappHint}>
             {(props) => (
-              <input {...props} name="whatsapp" type="tel" defaultValue={user.phone ?? ""} maxLength={30} placeholder="0555 123 456" required className="field" />
+              <PhoneInput control={props} name="whatsapp" defaultValue={user.phone ?? ""} autoComplete="off" required />
             )}
           </Field>
         </fieldset>

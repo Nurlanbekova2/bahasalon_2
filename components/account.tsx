@@ -12,6 +12,7 @@ import { type AccountError, MIN_PASSWORD, type MyListing, type Receipt, type Sit
 import { Field, Honeypot, PasswordChecklist, PasswordInput } from "./fields";
 import { PaymentButton } from "./payment";
 import { receiptNumber } from "./receipt";
+import { PhoneInput } from "./phone-input";
 import { accountChanged, usePageTitle, usePreferences } from "./preferences";
 import { Segmented } from "./segmented";
 
@@ -87,17 +88,7 @@ export function AuthForm({ next, googleFailed = false }: { next: string; googleF
           )}
           <Field label={t.account.phone} error={fieldError("phone")}>
             {(props) => (
-              <input
-                {...props}
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                maxLength={30}
-                placeholder="0555 123 456"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                className="field"
-              />
+              <PhoneInput control={props} name="phone" value={phone} onChange={setPhone} />
             )}
           </Field>
           <Field key={mode} label={t.account.password} error={fieldError("password")}>

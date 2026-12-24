@@ -243,6 +243,11 @@
   max-width: calc((100% - 3.5rem) / 0.75);
   transform: translateY(0.375rem) scale(0.75);
 }
+/* У телефона слева код страны, поэтому подпись всегда наверху. */
+.float-field:has(.phone-field) .float-label {
+  max-width: calc((100% - 3.5rem) / 0.75);
+  transform: translateY(0.375rem) scale(0.75);
+}
 /* Отдельным правилом: браузер без :autofill не должен отбросить правило выше. */
 .float-field:has(input:autofill) .float-label {
   max-width: calc((100% - 3.5rem) / 0.75);

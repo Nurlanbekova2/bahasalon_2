@@ -1,4 +1,5 @@
 import { fill, type Dict } from "@/app/i18n";
+import { countryByCode } from "./phone";
 import type { Currency, Lang } from "./types";
 
 const NBSP = "\u00a0";
@@ -26,7 +27,11 @@ export function normalizePhone(input: string): string | null {
   if (/^0\d{9}$/.test(digits)) return `+996${digits.slice(1)}`;
   if (/^996\d{9}$/.test(digits)) return `+${digits}`;
   if (/^[2-9]\d{8}$/.test(digits) && !input.includes("+")) return `+996${digits}`;
-  if (input.trim().startsWith("+") && !digits.startsWith("996") && /^\d{10,15}$/.test(digits)) return `+${digits}`;
+  if (input.trim().startsWith("+") && !digits.startsWith("996") && /^\d{10,15}$/.test(digits)) {
+    // Для стран из списка (lib/phone.ts) длина номера известна точно.
+    const country = countryByCode(digits);
+    return !country || digits.length === country.code.length + country.length ? `+${digits}` : null;
+  }
   return null;
 }
 

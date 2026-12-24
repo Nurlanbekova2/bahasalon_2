@@ -6,6 +6,7 @@ import { submitLead } from "@/app/actions";
 import { cityName } from "@/lib/catalog";
 import type { BranchDto, LeadResult, LeadType } from "@/lib/types";
 import { Field, Honeypot, Select } from "./fields";
+import { PhoneInput } from "./phone-input";
 import { usePreferences } from "./preferences";
 
 type ErrorCode = Extract<LeadResult, { ok: false }>["error"];
@@ -65,7 +66,7 @@ export function LeadForm({ type, branches, city, carId, context = "", submitLabe
       </Field>
       <Field label={t.form.phone} error={error === "phone" ? t.form.errors.phone : undefined}>
         {(props) => (
-          <input {...props} name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="0555 123 456" required className="field" />
+          <PhoneInput control={props} name="phone" required />
         )}
       </Field>
       {branches.length > 0 && (

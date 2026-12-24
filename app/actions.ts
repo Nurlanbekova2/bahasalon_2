@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { brandName, tidyName } from "@/lib/brands";
 import { getClientId } from "@/lib/auth";
 import { isUuid } from "@/lib/cars";
 import { getDb } from "@/lib/db";
@@ -108,9 +109,10 @@ export async function submitListing(form: FormData): Promise<{ ok: true } | { ok
   }
   if (!sellerId) return fail("auth");
 
-  const brand = text(form, "brand", 50);
+  // Одно написание марки: «toyota» и «Toyota» не должны стать двумя марками в каталоге.
+  const brand = brandName(text(form, "brand", 50));
   if (!brand) return fail("brand");
-  const model = text(form, "model", 80);
+  const model = tidyName(text(form, "model", 80));
   if (!model) return fail("model");
   const year = integer(form, "year");
   if (!(year >= MIN_YEAR && year <= new Date().getFullYear() + 1)) return fail("year");

@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { brandsOf, catalogHref, isTaken } from "@/lib/catalog";
 import type { CarCard as Car } from "@/lib/types";
-import { brandImage, brandSlug, LOGO_BRANDS } from "./brand-logo";
+import { brandImage, brandSlug, LOGO_BRANDS } from "@/lib/brands";
 import { CarCard } from "./car-card";
 import { EmptyState } from "./empty-state";
 import { useAccountName, usePageTitle, usePreferences } from "./preferences";
@@ -23,7 +23,7 @@ function BrandMarquee({ brands, label }: { brands: string[]; label: string }) {
       className="group mt-4 overflow-hidden rounded-xl bg-[#f1f1f2] p-2 text-[#121214] motion-reduce:overflow-x-auto"
     >
       <div
-        style={{ "--marquee-duration": `${copy.length * 3}s` } as CSSProperties}
+        style={{ "--marquee-duration": `${copy.length * 1.6}s` } as CSSProperties}
         className="flex w-max animate-marquee group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:animate-none"
       >
         {[0, 1].map((part) => (
@@ -41,8 +41,9 @@ function BrandMarquee({ brands, label }: { brands: string[]; label: string }) {
                     className="flex min-h-16 items-center justify-center rounded-lg px-8 text-lg font-extrabold tracking-tight whitespace-nowrap uppercase transition-colors hover:bg-white hover:text-[#c90f1a]"
                   >
                     {image ? (
+                      // Без loading="lazy": в движущейся строке ленивые картинки грузились с опозданием и мелькали пустыми местами.
                       // eslint-disable-next-line @next/next/no-img-element -- маленький готовый логотип, оптимизатор не нужен
-                      <img src={image} alt="" loading="lazy" decoding="async" className="h-10 w-auto max-w-36 object-contain" />
+                      <img src={image} alt="" width={144} height={40} fetchPriority="low" draggable={false} className="h-10 w-auto max-w-36 object-contain" />
                     ) : (
                       brand
                     )}
@@ -97,10 +98,12 @@ export function Home({ cars, cities }: { cars: Car[]; cities: string[] }) {
                   {t.home.browse}
                   <ArrowRight size={18} aria-hidden />
                 </Link>
-                <Link href={signedIn ? "/sell" : "/trade-in"} className="btn border border-white/40 bg-black/40 hover:border-white">
-                  {signedIn ? <Plus size={18} aria-hidden /> : <ArrowLeftRight size={18} aria-hidden />}
-                  {signedIn ? t.home.sell : t.nav.tradeIn}
-                </Link>
+                {signedIn && (
+                  <Link href="/sell" className="btn border border-white/40 bg-black/40 hover:border-white">
+                    <Plus size={18} aria-hidden />
+                    {t.home.sell}
+                  </Link>
+                )}
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import type { Dict } from "@/app/i18n";
+import { brandName } from "./brands";
 import type { CarCard, Engine } from "./types";
 
 export const STATUS_FILTERS = ["IN_STOCK", "IN_TRANSIT", "RESERVED"] as const;
@@ -87,7 +88,8 @@ const isIn = <T>(values: T[], value: T) => values.length === 0 || values.include
 export function matches(car: CarCard, f: Filters): boolean {
   return (
     (!f.city || car.city === f.city) &&
-    isIn(f.brand, car.brand) &&
+    // Марку из старой ссылки («toyota») сравниваем в одном написании.
+    isIn(f.brand.map(brandName), car.brand) &&
     (!f.model || car.model === f.model) &&
     isIn(f.engine, car.engine) &&
     isIn(f.status, statusFilterOf(car)) &&
