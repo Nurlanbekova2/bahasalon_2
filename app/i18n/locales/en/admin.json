@@ -84,7 +84,8 @@
       "UPDATE_BRANCH": "Branch changed",
       "CREATE_CAR": "Car added",
       "UPDATE_CAR": "Car changed",
-      "DELETE_CAR": "Car deleted"
+      "DELETE_CAR": "Car deleted",
+      "PUBLISH_LISTING": "Published manually"
     }
   },
   "leads": {
@@ -196,6 +197,9 @@
   "payment": {
     "published": "Listing fee paid, live on the site",
     "awaiting": "Waiting for the seller to pay the listing fee",
-    "reserved": "Reserved by a buyer until"
+    "reserved": "Reserved by a buyer until",
+    "publish": "Publish",
+    "publishTitle": "Publish the listing without a payment notification?",
+    "publishText": "Use this when the seller paid for the placement but the listing did not appear on the site. Find the payment in the Finik dashboard first. Once published, the listing appears in the catalog right away."
   }
 }

@@ -160,6 +160,33 @@ export async function moderate(id: string, status: "approved" | "rejected"): Pro
   return done;
 }
 
+/**
+ * Публикует одобренное объявление без уведомления Finik. Нужно, когда продавец заплатил, а уведомление
+ * не дошло (например, оплату запускали с localhost). Администратор сначала сверяет оплату в кабинете Finik.
+ */
+export async function publishListing(id: string): Promise<boolean> {
+  if (!isUuid(id)) return false;
+  const done = await change(async (tx) => {
+    const { count } = await tx.privateListing.updateMany({
+      where: { id, status: "approved", publishedAt: null },
+      data: { publishedAt: new Date() },
+    });
+    if (count === 0) return null;
+    const listing = await tx.privateListing.findUniqueOrThrow({ where: { id }, select: { brand: true, model: true, year: true } });
+    // Страница оплаты у продавца перестаёт ждать. Если уведомление Finik всё же придёт, платёж запишется как оплата.
+    await tx.listingPayment.updateMany({
+      where: { listingId: id, kind: "PLACEMENT", status: "PENDING", paidAt: null },
+      data: { expiresAt: new Date() },
+    });
+    return {
+      action: "PUBLISH_LISTING", entityType: "private_listings", entityId: id,
+      title: `${listing.brand} ${listing.model} ${listing.year}`,
+    };
+  });
+  if (done) updateTag(CARS_TAG);
+  return done;
+}
+
 /** Заблокированный сразу выходит из аккаунта: активность проверяется при каждом запросе. */
 export async function setUserActive(id: string, isActive: boolean): Promise<boolean> {
   if (!isUuid(id) || typeof isActive !== "boolean") return false;

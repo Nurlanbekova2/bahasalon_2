@@ -1,19 +1,28 @@
 "use client";
 
-import { CalendarClock, Check, CircleCheck, Clock, MessageCircle, Phone, ReceiptText, X } from "lucide-react";
+import { CalendarClock, Check, CircleCheck, Clock, MessageCircle, Phone, ReceiptText, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { moderate } from "@/app/admin/actions";
+import { moderate, publishListing } from "@/app/admin/actions";
 import { cityName } from "@/lib/catalog";
 import { formatDay, formatNumber, whatsappHref } from "@/lib/format";
 import { type AdminListing, LISTING_STATUSES, type ListingStatus } from "@/lib/types";
 import { Empty, Heading, Tabs } from "./admin-shell";
+import { Modal } from "./modal";
 import { usePreferences } from "./preferences";
 
 function Listing({ listing }: { listing: AdminListing }) {
   const { t, lang, money } = usePreferences();
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const publish = () =>
+    startTransition(async () => {
+      setFailed(false);
+      const done = await publishListing(listing.id).catch(() => false);
+      setPublishing(false);
+      setFailed(!done);
+    });
   const decide = (status: "approved" | "rejected") =>
     startTransition(async () => {
       setFailed(false);
@@ -92,6 +101,12 @@ function Listing({ listing }: { listing: AdminListing }) {
               {t.admin.approve}
             </button>
           )}
+          {listing.status === "approved" && !listing.published && (
+            <button type="button" disabled={pending} onClick={() => setPublishing(true)} className="btn btn-primary disabled:opacity-70">
+              <Upload size={18} aria-hidden />
+              {t.admin.payment.publish}
+            </button>
+          )}
           {listing.status !== "rejected" && (
             <button type="button" disabled={pending} onClick={() => decide("rejected")} className="btn btn-ghost disabled:opacity-70">
               <X size={18} aria-hidden />
@@ -105,6 +120,17 @@ function Listing({ listing }: { listing: AdminListing }) {
           {t.admin.errors.failed}
         </p>
       )}
+      <Modal open={publishing} title={t.admin.payment.publishTitle} onClose={() => setPublishing(false)} size="sm">
+        <p className="leading-relaxed text-muted">{t.admin.payment.publishText}</p>
+        <div className="mt-7 flex flex-wrap justify-end gap-3">
+          <button type="button" onClick={() => setPublishing(false)} className="btn btn-ghost">
+            {t.admin.cars.cancel}
+          </button>
+          <button type="button" disabled={pending} onClick={publish} className="btn btn-primary disabled:opacity-70">
+            {t.admin.payment.publish}
+          </button>
+        </div>
+      </Modal>
     </li>
   );
 }

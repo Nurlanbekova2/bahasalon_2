@@ -187,6 +187,7 @@ export type AdminUser = { id: string; fullName: string; phone: string | null; em
 export type AuditAction =
   | "LOGIN"
   | "MODERATE_LISTING"
+  | "PUBLISH_LISTING"
   | "BLOCK_USER"
   | "UNBLOCK_USER"
   | "SET_LEAD_STAGE"

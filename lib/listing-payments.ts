@@ -87,8 +87,15 @@ export async function confirmListingPayment(paymentId: string, gatewayTransactio
 
     let ok = payment.status === "PENDING" && amountKgs >= payment.amountKgs && payment.listing.status === "approved";
     if (payment.kind === "PLACEMENT") {
-      ok &&= !payment.listing.publishedAt;
-      if (ok) await tx.privateListing.update({ where: { id: payment.listingId }, data: { publishedAt: now } });
+      // Администратор мог опубликовать объявление вручную, пока уведомление шло: это та же оплата, не лишняя.
+      const paidBefore = await tx.listingPayment.findFirst({
+        where: { listingId: payment.listingId, kind: "PLACEMENT", status: "PAID", id: { not: paymentId } },
+        select: { id: true },
+      });
+      ok &&= !paidBefore;
+      if (ok && !payment.listing.publishedAt) {
+        await tx.privateListing.update({ where: { id: payment.listingId }, data: { publishedAt: now } });
+      }
     } else if (ok) {
       // Пока покупатель платил, бронь могли оформить другие.
       const other = await tx.listingPayment.findFirst({
