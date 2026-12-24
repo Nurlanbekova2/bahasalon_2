@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { brandsOf, catalogHref, isTaken } from "@/lib/catalog";
 import type { CarCard as Car } from "@/lib/types";
-import { brandImage } from "./brand-logo";
+import { brandImage, brandSlug, LOGO_BRANDS } from "./brand-logo";
 import { CarCard } from "./car-card";
 import { EmptyState } from "./empty-state";
 import { useAccountName, usePageTitle, usePreferences } from "./preferences";
@@ -62,6 +62,9 @@ export function Home({ cars, cities }: { cars: Car[]; cities: string[] }) {
   const signedIn = useAccountName() !== "";
   usePageTitle("home");
   const brands = brandsOf(cars);
+  // Сначала марки, которые сейчас в продаже (как они записаны в базе, чтобы фильтр каталога их нашёл), затем остальные логотипы сайта.
+  const inStock = new Set(brands.map(({ brand }) => brandSlug(brand)));
+  const marquee = [...brands.map(({ brand }) => brand), ...LOGO_BRANDS.filter((brand) => !inStock.has(brandSlug(brand)))];
   // Занятые автомобили на главной не нужны, если есть свободные.
   const featured = [...cars].sort((a, b) => Number(isTaken(a)) - Number(isTaken(b))).slice(0, FEATURED);
 
@@ -104,7 +107,7 @@ export function Home({ cars, cities }: { cars: Car[]; cities: string[] }) {
         </div>
         <div className="wrap relative mt-5 pb-6">
           <QuickSearch cars={cars} cities={cities} />
-          {brands.length > 0 && <BrandMarquee brands={brands.map(({ brand }) => brand)} label={t.home.brands} />}
+          <BrandMarquee brands={marquee} label={t.home.brands} />
         </div>
       </section>
 
