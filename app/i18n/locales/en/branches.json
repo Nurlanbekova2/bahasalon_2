@@ -5,9 +5,11 @@
   },
   "title": "Branches",
   "lead": "You can order a car from any branch in another city.",
-  "map": "Open on map",
-  "mapTitle": "Map: {city}",
+  "map": "Open in 2GIS",
+  "mapTitle": "2GIS map: {city}",
   "stock": "Cars in this city: {count}",
   "empty": "No branches yet",
-  "emptyHint": "Addresses, phones and the map will appear here as soon as the dealership opens a branch. Meanwhile you can pick a car or request a trade-in."
+  "emptyHint": "Addresses, phones and the map will appear here as soon as the dealership opens a branch. Meanwhile you can pick a car or request a trade-in.",
+  "mapFailed": "The 2GIS map did not load. Open the branch in 2GIS with the button.",
+  "noPoint": "Find the branch address in 2GIS"
 }

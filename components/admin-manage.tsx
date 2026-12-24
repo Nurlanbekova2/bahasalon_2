@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleCheck, LoaderCircle, Pencil, Phone, Plus } from "lucide-react";
-import { type FormEvent, useEffect, useId, useState, useTransition } from "react";
+import { type ChangeEvent, type FormEvent, useEffect, useId, useState, useTransition } from "react";
 import { saveBranch, setLeadStage } from "@/app/admin/actions";
 import { fill } from "@/app/i18n";
 import { cityName } from "@/lib/catalog";
@@ -10,6 +10,7 @@ import { type RequestCounts, RequestTabs } from "./admin-listings";
 import { Empty, Heading, Pager } from "./admin-shell";
 import { Field, Select } from "./fields";
 import { Modal } from "./modal";
+import { HAS_2GIS_MAP, TwoGisMap } from "./two-gis-map";
 import { usePreferences } from "./preferences";
 
 function Lead({ lead }: { lead: AdminLead }) {
@@ -77,6 +78,12 @@ export function LeadList({ data, counts }: { data: Paged<AdminLead>; counts: Req
 }
 
 type TextField = "city" | "nameRu" | "nameKy" | "addressRu" | "addressKy" | "phone" | "coordinates";
+/** «42.87, 74.59» в точку на карте, иначе null. */
+function parsePoint(text: string) {
+  const [lat, lng, extra] = text.split(",").map((part) => Number(part.trim() || NaN));
+  return extra === undefined && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
 const REQUIRED: readonly TextField[] = ["city", "phone", "nameRu", "addressRu"];
 
 /** Форма филиала в модальном окне. cities: уже заведённые города, чтобы не писать их по-разному. */
@@ -91,6 +98,9 @@ function BranchForm({ branch, cities, onDirty, onSaved }: {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<BranchError | null>(null);
   const citiesId = useId();
+  // Координаты можно вписать или поставить нажатием на карту 2ГИС.
+  const [coordinates, setCoordinates] = useState(branch?.coordinates ?? "");
+  const point = parsePoint(coordinates);
   // onSubmit, а не action: иначе React очистит форму и после ошибки всё пришлось бы вводить заново.
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -116,7 +126,9 @@ function BranchForm({ branch, cities, onDirty, onSaved }: {
             required={REQUIRED.includes(name)}
             list={name === "city" ? citiesId : undefined}
             autoComplete="off"
-            defaultValue={branch?.[name] ?? ""}
+            {...(name === "coordinates"
+              ? { value: coordinates, onChange: (event: ChangeEvent<HTMLInputElement>) => setCoordinates(event.target.value) }
+              : { defaultValue: branch?.[name] ?? "" })}
             className="field"
           />
         )}
@@ -137,6 +149,23 @@ function BranchForm({ branch, cities, onDirty, onSaved }: {
       {input("addressRu")}
       {input("addressKy")}
       {input("coordinates")}
+      {HAS_2GIS_MAP ? (
+      <div className="sm:col-span-2">
+        <p className="mb-2 text-sm text-muted">{b.pickHint}</p>
+        <TwoGisMap
+          point={point}
+          onPick={({ lat, lng }) => {
+            setCoordinates(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+            onDirty();
+          }}
+          label={b.coordinates}
+          failedText={t.branches.mapFailed}
+          className="h-64 rounded-lg border border-line"
+        />
+      </div>
+      ) : (
+        <p className="text-sm leading-relaxed text-muted sm:col-span-2">{b.noMapKey}</p>
+      )}
       <label className="flex min-h-14 items-center gap-3 self-start">
         <input type="checkbox" name="isActive" defaultChecked={branch?.isActive ?? true} className="size-5 accent-primary" />
         {b.isActive}
@@ -193,6 +222,7 @@ export function BranchList({ branches }: { branches: AdminBranch[] }) {
               <span className="text-muted">
                 , {cityName(branch.city, t)}, {branch.phone}
               </span>
+              {!branch.coordinates && <span className="ml-3 text-sm text-warn">{b.noPoint}</span>}
               {!branch.isActive && <span className="ml-3 text-sm text-warn">{b.hidden}</span>}
             </span>
             <button type="button" onClick={() => open(branch)} className="btn btn-ghost">

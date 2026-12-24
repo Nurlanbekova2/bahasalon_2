@@ -118,7 +118,7 @@
     "addressKy": "Address in Kyrgyz",
     "phone": "Phone",
     "coordinates": "Map coordinates",
-    "coordinatesHint": "Latitude and longitude, for example 42.8746, 74.5698",
+    "coordinatesHint": "Latitude and longitude. It is easier to click the map below.",
     "isActive": "Show on the site",
     "hidden": "Hidden",
     "save": "Save",
@@ -131,7 +131,10 @@
     },
     "cityHint": "For example, Bishkek. A new city appears on the site right away.",
     "editTitle": "Branch: {name}",
-    "edit": "Edit"
+    "edit": "Edit",
+    "pickHint": "Click the 2GIS map to mark the branch: the coordinates fill in automatically.",
+    "noPoint": "no point on the map",
+    "noMapKey": "To mark the branch by clicking a 2GIS map, add a 2GIS key to NEXT_PUBLIC_2GIS_KEY (in .env and Vercel). Until then you can type the coordinates."
   },
   "cars": {
     "add": "Add a car",

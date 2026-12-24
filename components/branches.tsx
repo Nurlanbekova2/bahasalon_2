@@ -8,20 +8,10 @@ import type { BranchDto, CarCard } from "@/lib/types";
 import { EmptyState } from "./empty-state";
 import { Plate } from "./plate";
 import { usePageTitle, usePreferences } from "./preferences";
+import { HAS_2GIS_MAP, TwoGisMap, twoGisLink } from "./two-gis-map";
 
 /** Коды регионов на номерных знаках Кыргызстана. */
 const REGION: Record<string, string> = { Бишкек: "01", Ош: "02", "Джалал-Абад": "04" };
-
-function mapUrls({ lat, lng }: NonNullable<BranchDto["location"]>) {
-  const span = 0.006;
-  const embed = new URLSearchParams({
-    bbox: [lng - span * 2, lat - span, lng + span * 2, lat + span].join(), layer: "mapnik", marker: `${lat},${lng}`,
-  });
-  return {
-    embed: `https://www.openstreetmap.org/export/embed.html?${embed}`,
-    link: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,
-  };
-}
 
 export function Branches({ branches, cars }: { branches: BranchDto[]; cars: CarCard[] }) {
   const { t, lang } = usePreferences();
@@ -41,7 +31,7 @@ export function Branches({ branches, cars }: { branches: BranchDto[]; cars: CarC
       <ul className="mt-10 grid gap-5 empty:hidden">
         {branches.map((branch) => {
           const city = cityName(branch.city, t);
-          const map = branch.location && mapUrls(branch.location);
+          const link = twoGisLink(branch.location, `${branch.city}, ${branch.address.ru}`);
           const stock = cars.filter((car) => car.city === branch.city).length;
           return (
             <li key={branch.id} className="grid overflow-hidden rounded-xl bg-card lg:grid-cols-[1fr_1.4fr]">
@@ -64,22 +54,29 @@ export function Branches({ branches, cars }: { branches: BranchDto[]; cars: CarC
                     <Phone size={18} aria-hidden />
                     {branch.phone}
                   </a>
-                  {map && (
-                    <a href={map.link} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-                      <MapPin size={18} aria-hidden />
-                      {t.branches.map}
-                    </a>
-                  )}
+                  <a href={link} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+                    <MapPin size={18} aria-hidden />
+                    {t.branches.map}
+                  </a>
                 </div>
               </div>
-              {map && (
-                <iframe
-                  src={map.embed}
-                  title={fill(t.branches.mapTitle, { city })}
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  className="h-64 w-full border-0 bg-raised lg:h-full lg:min-h-80"
+              {HAS_2GIS_MAP && branch.location ? (
+                <TwoGisMap
+                  point={branch.location}
+                  label={fill(t.branches.mapTitle, { city })}
+                  failedText={t.branches.mapFailed}
+                  className="h-72 lg:h-full lg:min-h-80"
                 />
+              ) : (
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-56 flex-col items-center justify-center gap-3 bg-raised p-6 text-center text-muted transition-colors hover:text-fg"
+                >
+                  <MapPin size={32} strokeWidth={1.5} aria-hidden />
+                  {t.branches.noPoint}
+                </a>
               )}
             </li>
           );
