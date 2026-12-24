@@ -203,4 +203,4 @@ export const getClientId = async (): Promise<string | null> => (await readClient
 
 /** Куда вернуть посетителя после входа. Чужие адреса не принимаем. */
 export const safeNext = (value: unknown): string =>
-  typeof value === "string" && /^\/(sell|cars\/[\w-]+)$/.test(value) ? value : "/account";
+  typeof value === "string" && /^\/(sell|cars\/[\w-]+|payment\?(booking|listing)=[\da-f-]{36})$/i.test(value) ? value : "/account";

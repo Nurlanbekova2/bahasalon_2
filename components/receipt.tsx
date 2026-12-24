@@ -15,10 +15,12 @@ export const receiptNumber = (id: string) => id.slice(0, 8).toUpperCase();
  * Чек оплаты через Finik. «Скачать PDF» открывает печать браузера: там выбирают «Сохранить как PDF».
  * При печати остаётся только чек (правило .receipt-print в globals.css), а имя файла берётся из заголовка вкладки.
  */
-export function ReceiptView({ receipt }: { receipt: Receipt }) {
+/** embedded: чек сразу на странице после оплаты, без своей ссылки «назад» и отступов страницы. */
+export function ReceiptView({ receipt, embedded = false }: { receipt: Receipt; embedded?: boolean }) {
   const { t, lang } = usePreferences();
   const text = t.receipt;
   const number = receiptNumber(receipt.id);
+  const Title = embedded ? "h2" : "h1";
   useEffect(() => {
     document.title = `${text.file}-${number}`;
   }, [text.file, number]);
@@ -34,20 +36,22 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
   ];
 
   return (
-    <div className="wrap py-10 lg:py-16">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+    <div className={embedded ? "" : "wrap py-10 lg:py-16"}>
+      <div className={`mb-6 flex flex-wrap items-center gap-3 print:hidden ${embedded ? "justify-start" : "justify-between"}`}>
+        {!embedded && (
         <Link href="/account" className="inline-flex min-h-11 items-center gap-2 rounded font-medium text-muted hover:text-fg">
           <ArrowLeft size={18} aria-hidden />
           {text.back}
         </Link>
-        <button type="button" onClick={() => window.print()} className="btn btn-primary">
+        )}
+        <button type="button" onClick={() => window.print()} className={`btn ${embedded ? "btn-ghost" : "btn-primary"}`}>
           <Download size={18} aria-hidden />
           {text.download}
         </button>
       </div>
 
       {/* Чек всегда светлый, как бумажный, в любой теме сайта. */}
-      <article className="receipt-print mx-auto max-w-xl rounded-xl bg-white p-6 text-[#121214] shadow-sm sm:p-10">
+      <article className={`receipt-print max-w-xl ${embedded ? "" : "mx-auto"} rounded-xl bg-white p-6 text-[#121214] shadow-sm sm:p-10`}>
         <header className="flex items-start justify-between gap-4 border-b border-dashed border-[#c9c9cf] pb-6">
           <div>
             <p className="font-display text-2xl font-extrabold tracking-tight uppercase">
@@ -56,7 +60,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
             <p className="mt-1 text-sm text-[#5c5c66]">{text.seller}</p>
           </div>
           <div className="text-right">
-            <h1 className="font-display text-xl font-bold">{text.title}</h1>
+            <Title className="font-display text-xl font-bold">{text.title}</Title>
             <p className="mt-1 text-sm text-[#5c5c66] tabular-nums">№ {number}</p>
           </div>
         </header>

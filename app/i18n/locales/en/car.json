@@ -66,13 +66,17 @@
         "text": "{car}: the payment did not arrive in time or the reservation has ended. Try reserving again."
       },
       "notFound": {
-        "title": "Reservation not found",
-        "text": "Log in to the account you used to reserve the car."
+        "title": "Payment not found",
+        "text": "This payment belongs to another account. Sign in to the account you paid from: the receipt is in your account."
       }
     },
     "depositPaid": {
       "title": "Reservation paid",
       "text": "{car} is marked as reserved for you for 48 hours. Contact the seller to arrange a viewing."
+    },
+    "signIn": {
+      "title": "Sign in to see the receipt",
+      "text": "The payment is saved. Sign in to the account you paid from and we will show the receipt right away."
     }
   },
   "calcTitle": "Payments for this car",

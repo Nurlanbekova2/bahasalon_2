@@ -1,13 +1,14 @@
 "use client";
 
-import { CircleAlert, CircleCheck, LoaderCircle, QrCode, ReceiptText } from "lucide-react";
+import { CircleAlert, CircleCheck, LoaderCircle, QrCode, ReceiptText, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fill } from "@/app/i18n";
 import { BOOKING_PRICE_KGS, LISTING_PRICE_KGS } from "@/lib/catalog";
-import type { BookingState, PaymentError } from "@/lib/types";
+import type { BookingState, PaymentError, Receipt } from "@/lib/types";
 import { usePreferences, useTitle } from "./preferences";
+import { ReceiptView } from "./receipt";
 
 const POLL_MS = 4000;
 
@@ -72,13 +73,15 @@ export function PaymentButton({ carId, listing }: { carId: string; listing?: "DE
 
 const ICONS = { paid: CircleCheck, waiting: LoaderCircle, refund: CircleAlert, expired: CircleAlert, notFound: CircleAlert };
 
-export function PaymentResult({ booking }: { booking: BookingState | null }) {
+/** receipt: чек, когда Finik подтвердил оплату. login: посетитель не вошёл, после входа вернём сюда. */
+export function PaymentResult({ booking, receipt, login }: { booking: BookingState | null; receipt: Receipt | null; login: string | null }) {
   const { t } = usePreferences();
   const router = useRouter();
   const state = booking?.state ?? "notFound";
   const placement = booking?.kind === "placement";
   const { title, text } =
-    placement && state !== "notFound" ? t.sell.pay.states[state]
+    login ? t.car.pay.signIn
+    : placement && state !== "notFound" ? t.sell.pay.states[state]
     : booking?.kind === "deposit" && state === "paid" ? t.car.pay.depositPaid
     : t.car.pay.states[state];
   // Объявление после оплаты размещения уже в каталоге, до неё его видно только в личном кабинете.
@@ -106,21 +109,32 @@ export function PaymentResult({ booking }: { booking: BookingState | null }) {
       <h1 className="heading mt-6">{title}</h1>
       <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{fill(text, { car: booking?.title ?? "" })}</p>
       <div className="mt-8 flex flex-wrap gap-3">
+        {login && (
+          <Link href={`/account?next=${encodeURIComponent(login)}`} className="btn btn-primary">
+            <UserRound size={18} aria-hidden />
+            {t.nav.login}
+          </Link>
+        )}
         {primary && (
           <Link href={primary.href} className="btn btn-primary">
             {primary.label}
           </Link>
         )}
-        {booking?.receiptId && (
+        {booking?.receiptId && !receipt && (
           <Link href={`/receipt/${booking.receiptId}`} className="btn btn-ghost">
             <ReceiptText size={18} aria-hidden />
             {t.receipt.open}
           </Link>
         )}
-        <Link href="/catalog" className={`btn ${primary ? "btn-ghost" : "btn-primary"}`}>
+        <Link href="/catalog" className={`btn ${primary || login ? "btn-ghost" : "btn-primary"}`}>
           {t.car.back}
         </Link>
       </div>
+      {receipt && (
+        <div className="animate-appear mt-12 w-full">
+          <ReceiptView receipt={receipt} embedded />
+        </div>
+      )}
     </div>
   );
 }

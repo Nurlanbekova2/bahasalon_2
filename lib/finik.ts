@@ -58,14 +58,12 @@ export async function createFinikPayment({ amount, workId, userId, description, 
   if (!apiKey || !accountId) throw new Error("В .env не заданы FINIK_API_KEY и FINIK_ACCOUNT_ID");
   if (ENV === "prod" && !privateKey) throw new Error("В .env не задан FINIK_PRIVATE_KEY, для prod он обязателен");
 
-  // На хостинге адрес можно задать явно, иначе берём тот, по которому открыт сайт.
-  const configured = (process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL)?.replace(/\/$/, "");
-  const address = async (path: string) => (configured ? configured + path : siteUrl(path));
+  // После оплаты покупатель возвращается туда, откуда платил: там он вошёл в аккаунт, и там его чек.
+  // NEXTAUTH_URL здесь не берём: в нём часто остаётся http://localhost:3000, и с живого сайта Finik вернул бы на компьютер.
   // Уведомление об оплате Finik шлёт со своих серверов: адрес должен открываться из интернета.
-  // На своём компьютере в FINIK_WEBHOOK_URL указывают публичный адрес туннеля (например, https://xxxx.trycloudflare.com),
-  // а покупатель после оплаты всё равно вернётся на адрес, с которого открыл сайт.
+  // На своём компьютере в FINIK_WEBHOOK_URL указывают публичный адрес туннеля (например, https://xxxx.trycloudflare.com).
   const webhookBase = process.env.FINIK_WEBHOOK_URL?.replace(/\/$/, "");
-  const webhookUrl = webhookBase ? webhookBase + WEBHOOK_PATH : await address(WEBHOOK_PATH);
+  const webhookUrl = webhookBase ? webhookBase + WEBHOOK_PATH : await siteUrl(WEBHOOK_PATH);
   if (/\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(webhookUrl)) {
     console.warn(`Finik не сможет сообщить об оплате на ${webhookUrl}: адрес недоступен из интернета. Укажите публичный адрес в FINIK_WEBHOOK_URL.`);
   }
@@ -74,7 +72,7 @@ export async function createFinikPayment({ amount, workId, userId, description, 
     Amount: amount,
     CardType: "FINIK_QR",
     PaymentId: paymentId,
-    RedirectUrl: await address(`/payment?${kind}=${workId}`),
+    RedirectUrl: await siteUrl(`/payment?${kind}=${workId}`),
     Data: {
       accountId,
       merchantCategoryCode: "0742",
