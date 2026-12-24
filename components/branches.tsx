@@ -1,9 +1,10 @@
 "use client";
 
-import { Building2, MapPin, Phone } from "lucide-react";
+import { Building2, MapPin, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { fill } from "@/app/i18n";
 import { catalogHref, cityName, NO_FILTERS } from "@/lib/catalog";
+import { formatPhone, normalizePhone, whatsappHref } from "@/lib/format";
 import type { BranchDto, CarCard } from "@/lib/types";
 import { EmptyState } from "./empty-state";
 import { Plate } from "./plate";
@@ -50,9 +51,9 @@ export function Branches({ branches, cars }: { branches: BranchDto[]; cars: CarC
                   </Link>
                 )}
                 <div className="mt-auto flex flex-wrap gap-3 pt-6">
-                  <a href={`tel:${branch.phone.replace(/[^\d+]/g, "")}`} className="btn btn-primary">
-                    <Phone size={18} aria-hidden />
-                    {branch.phone}
+                  <a href={whatsappHref(normalizePhone(branch.phone) ?? branch.phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${branch.phone}`} className="btn btn-primary">
+                    <MessageCircle size={18} aria-hidden />
+                    {formatPhone(branch.phone)}
                   </a>
                   <a href={link} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
                     <MapPin size={18} aria-hidden />

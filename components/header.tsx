@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronDown, Heart, Menu, Moon, Phone, Plus, Sun, UserRound, X } from "lucide-react";
+import { ChevronDown, Heart, Menu, MessageCircle, Moon, Plus, Sun, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { LANGUAGES } from "@/app/i18n";
+import { formatPhone, normalizePhone, whatsappHref } from "@/lib/format";
 import { useAccountName, useFavorites, usePreferences } from "./preferences";
 
 export function Logo() {
@@ -174,9 +175,9 @@ export function Header({ phone }: { phone: string | null }) {
           )}
         </Link>
         {phone && (
-          <a href={`tel:${phone}`} className="mx-2 hidden items-center gap-2 font-semibold whitespace-nowrap hover:text-accent 2xl:inline-flex">
-            <Phone size={17} aria-hidden />
-            {phone}
+          <a href={whatsappHref(normalizePhone(phone) ?? phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${phone}`} className="mx-2 hidden items-center gap-2 font-semibold whitespace-nowrap hover:text-accent 2xl:inline-flex">
+            <MessageCircle size={17} aria-hidden />
+            {formatPhone(phone)}
           </a>
         )}
         {name && (
@@ -208,9 +209,9 @@ export function Header({ phone }: { phone: string | null }) {
           </nav>
           <Switches className="mt-4 -ml-2.5 flex md:hidden" />
           {phone && (
-            <a href={`tel:${phone}`} className="mt-4 flex min-h-11 w-fit items-center gap-2 font-semibold">
-              <Phone size={18} aria-hidden />
-              {phone}
+            <a href={whatsappHref(normalizePhone(phone) ?? phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${phone}`} className="mt-4 flex min-h-11 w-fit items-center gap-2 font-semibold">
+              <MessageCircle size={18} aria-hidden />
+              {formatPhone(phone)}
             </a>
           )}
           <AccountButton className="mt-4 w-full sm:hidden" />
